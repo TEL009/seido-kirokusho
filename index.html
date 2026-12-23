@@ -76,6 +76,9 @@ input[readonly]{background:transparent;border-style:dashed}
 .eqt th:first-child,.eqt td:first-child{width:10.5em;min-width:10.5em;max-width:10.5em;white-space:nowrap}
 .eqt input.t{width:100%;min-width:0;display:block}.eqt .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}.eqt .pair input{padding-inline:4px;font-size:14px}
 .eqt tbody tr{height:50px}
+.dt{position:relative;display:block}.dt input[data-c]{padding-inline-end:34px}
+.dt .cal{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:0;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;border-radius:6px}
+.dt .cal:hover{color:var(--acc)}.dt .pk{position:absolute;inset-inline-end:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;min-height:0}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 </style>
 <main id="main">
@@ -233,6 +236,38 @@ const secData=card('data','保存・読み込み',`
 
 const SECS=[['basic','基本情報'],['ss','サイドスリップ'],['brk','ブレーキ'],['spd','速度計'],['hl','前照灯'],['co','CO・HC'],['op','オパシメータ'],['data','保存']];
 $('main').insertAdjacentHTML('beforeend',secBasic+secSS+secBrk+secSpd+secHL+secCO+secOP+secData);
+/* ---------- 半角化・日付の整形 ---------- */
+const z2h=s=>String(s).replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．。]/g,'.').replace(/[／]/g,'/').replace(/[－−ー―‐]/g,'-').replace(/＋/g,'+').replace(/　/g,' ');
+const toHalfNum=s=>z2h(s).replace(/[，,]/g,'').replace(/[^0-9.+\-\/]/g,'');
+const ERA={'令和':2018,'R':2018,'平成':1988,'H':1988,'昭和':1925,'S':1925};
+const eraY=(e,n)=>ERA[e.length>1?e:e.toUpperCase()]+(n==='元'?1:+n);
+const okD=(y,m,d)=>{const t=new Date(y,m-1,d);return t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d};
+function parseDate(s0){const s=z2h(s0).trim();let m,y,mo,d;
+ if(m=s.match(/^(令和|平成|昭和|[RHSrhs])\s*(\d{1,2}|元)\s*[年.\/-]\s*(\d{1,2})\s*[月.\/-]\s*(\d{1,2})\s*日?$/)){y=eraY(m[1],m[2]);mo=+m[3];d=+m[4]}
+ else if(m=s.match(/^(\d{4})\s*[年.\/-]\s*(\d{1,2})\s*[月.\/-]\s*(\d{1,2})\s*日?$/)){y=+m[1];mo=+m[2];d=+m[3]}
+ else if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/)){y=+m[1];mo=+m[2];d=+m[3]}
+ else if(m=s.match(/^(\d{2})[.\/-](\d{1,2})[.\/-](\d{1,2})$/)){y=2000+ +m[1];mo=+m[2];d=+m[3]}
+ else if(m=s.match(/^(\d{1,2})\s*[月.\/-]\s*(\d{1,2})\s*日?$/)){y=new Date().getFullYear();mo=+m[1];d=+m[2]}
+ else return null;return okD(y,mo,d)?{y,m:mo,d}:null}
+function parseYM(s0){const s=z2h(s0).trim();let m;
+ if(m=s.match(/^(令和|平成|昭和|[RHSrhs])\s*(\d{1,2}|元)\s*[年.\/-]\s*(\d{1,2})\s*月?$/)){const mo=+m[3];if(mo<1||mo>12)return null;const nm={'R':'令和','H':'平成','S':'昭和'}[m[1].toUpperCase()]||m[1];return {y:eraY(m[1],m[2]),m:mo,era:nm,en:m[2]==='元'?'元':+m[2]}}
+ if((m=s.match(/^(\d{4})\s*[年.\/-]\s*(\d{1,2})\s*月?$/))||(m=s.match(/^(\d{4})(\d{2})$/))){const mo=+m[2];return mo>=1&&mo<=12?{y:+m[1],m:mo}:null}
+ return null}
+const fmtDate=o=>`${o.y}年${String(o.m).padStart(2,' ')}月${String(o.d).padStart(2,' ')}日`;
+const fmtYM=o=>o.era?`${o.era}${o.en}年${o.m}月`:`${o.y}年${o.m}月`;
+const CAL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+function addPicker(id,kind){const el=$(id);if(!el||el.dataset.pk)return;el.dataset.pk=kind;
+ const w=document.createElement('span');w.className='dt';el.parentNode.insertBefore(w,el);w.appendChild(el);
+ const pk=document.createElement('input');pk.type=kind;pk.className='pk';pk.tabIndex=-1;pk.setAttribute('aria-hidden','true');
+ const b=document.createElement('button');b.type='button';b.className='cal';b.setAttribute('aria-label',kind==='date'?'カレンダーから選ぶ':'年月を選ぶ');b.innerHTML=CAL;
+ w.append(pk,b);
+ b.onclick=()=>{const o=kind==='date'?parseDate(el.value):parseYM(el.value);pk.value=o?(kind==='date'?`${o.y}-${String(o.m).padStart(2,'0')}-${String(o.d).padStart(2,'0')}`:`${o.y}-${String(o.m).padStart(2,'0')}`):'';try{pk.showPicker()}catch(_){pk.focus();pk.click()}};
+ pk.onchange=()=>{if(!pk.value)return;const [y,m,d]=pk.value.split('-').map(Number);el.value=kind==='date'?fmtDate({y,m,d}):fmtYM({y,m});el.dispatchEvent(new Event('input',{bubbles:true}))};
+ el.addEventListener('change',()=>{const o=kind==='date'?parseDate(el.value):parseYM(el.value);if(!o)return;const t=kind==='date'?fmtDate(o):fmtYM(o);if(t!==el.value){el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}))}})}
+addPicker('c_E4','date');EQ.forEach(([,c])=>{addPicker('c_'+c+'10','month');addPicker('c_'+c+'15','month')});
+document.addEventListener('compositionend',e=>{if(e.target.classList?.contains('n'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('change',e=>{if(e.target.classList?.contains('n')){const h=toHalfNum(e.target.value);if(h!==e.target.value){e.target.value=h;e.target.dispatchEvent(new Event('input',{bubbles:true}))}}});
+
 $('nav').innerHTML=[['sum','概要'],...SECS].map(([i,t])=>`<a href="#${i}">${t}</a>`).join('');
 
 /* ---------- 値 ---------- */
@@ -257,8 +292,8 @@ function evaluate(){
  const bad=(sec,c,msg)=>{if(!eqOn(cellEq(c)))return;const e=$('c_'+c);if(e)e.classList.add('ng');NG.push({sec,c,msg})};
  const chk=(sec,c,lim,ref,name)=>{const v=n(c);if(v==null)return;const err=ref==null?v:v-ref;if(Math.abs(err)>lim+1e-9)bad(sec,c,`${name}：${fmt(err,3).replace(/\.?0+$/,'')}（許容±${+lim.toFixed(3)}）`)};
  // 有効年月
- const d=String(g('E4')).match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
- EQ.forEach(([nm,c])=>{const m=String(g(c+15)).match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);if(d&&m&&(+m[1]*12+ +m[2])<(+d[1]*12+ +d[2]))bad('basic',c+15,`${nm} の点検用器具有効年月が実施日より前`)});
+ const dd=g('E4')?parseDate(g('E4')):null;if(g('E4')&&!dd)bad('basic','E4','実施年月日を日付として読めません');
+ EQ.forEach(([nm,c])=>{if(!g(c+15)||!dd)return;const m=parseYM(g(c+15));if(!m){bad('basic',c+15,`${nm} の点検用器具有効年月を年月として読めません`);return}if(m.y*12+m.m<dd.y*12+dd.m)bad('basic',c+15,`${nm} の点検用器具有効年月が実施日より前`)});
  // SS
  SSR.forEach(([r,a,b,s,lim])=>['F','G','H','I'].forEach(c=>chk('ss',c+r,lim,null,`SS ${r<26?'指示':r<30?'作動力':'解放'} ${s} ${c<'H'?'調整前':'調整後'}`)));
  // ブレーキ
@@ -316,7 +351,9 @@ let tm;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');
 const ask=(msg,fn)=>{const d=$('dlg');$('dlgMsg').textContent=msg;d.showModal();$('dlgOk').onclick=()=>{d.close();fn()};$('dlgNo').onclick=()=>d.close()};
 const commit=()=>{save();evaluate();window.claude?.hot?.snapshot?.(()=>S)};
 const IMP=['D12','F12','H12','J12','L12','N12','P12','R12'];
-document.addEventListener('input',e=>{const c=e.target.dataset?.c;if(!c)return;const v=e.target.value;
+document.addEventListener('input',e=>{const c=e.target.dataset?.c;if(!c)return;
+ if(e.target.classList.contains('n')&&!e.isComposing){const h=toHalfNum(e.target.value);if(h!==e.target.value){const at=e.target.selectionStart-(e.target.value.length-h.length);e.target.value=h;try{e.target.setSelectionRange(at,at)}catch(_){}}}
+ const v=e.target.value;
  // 改造等実施者は全機器で同じ名前にそろえる
  for(const k of IMP.includes(c)?IMP:[c]){if(v==='')delete S.v[k];else S.v[k]=v;if(k!==c&&$('c_'+k))$('c_'+k).value=v}
  commit()});
