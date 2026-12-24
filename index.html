@@ -484,6 +484,21 @@ async function buildXlsx(){
  // 入力シートを直接引く数式は、入力が空なら空白を表示する
  for(const nm of ['A・H','B・S','Ｈ兼手','Ｈ兼走自','Ｈ兼す自','CO・HC','DS・OP','DS・P']){const p2=await sheetPath(zip,wbx,rels,nm);if(!p2)continue;const x=await zip.file(p2).async('string');
   const y=x.replace(/<f>(入力シート!\$?([A-Z]+)\$?(\d+))(-\$?[A-Z]+\$?\d+)?<\/f>/g,(m,a,c,r,minus)=>`<f>IF(ISBLANK(入力シート!${c}${r}),"",${a}${minus||''})</f>`);if(y!==x)zip.file(p2,y)}
+ // A・Hの最大目盛指示値（IN・OUT）は列が狭く「###」になるため、書式を0.0にして縮小表示にする
+ {const p2=await sheetPath(zip,wbx,rels,'A・H');if(p2){let x=await zip.file(p2).async('string');let st=await zip.file('xl/styles.xml').async('string');
+   const tg=[toTpl('M23',lay),toTpl('M24',lay)];const hit=new Set();
+   for(const m of x.matchAll(/<c r="([A-Z]+\d+)"[^>]*><f>([^<]*)<\/f>/g)){if(tg.some(t=>new RegExp(`入力シート!\\$?${t.replace(/(\d+)/,'\\$?$1')}(?!\\d)`).test(m[2])))hit.add(m[1])}
+   for(const m of x.matchAll(/<c r="([A-Z]+\d+)"[^>]*><f>\$?([A-Z]+)\$?(\d+)<\/f>/g)){if(hit.has(m[2]+m[3]))hit.add(m[1])}
+   if(hit.size){let id=190;while(new RegExp(`numFmtId="${id}"`).test(st))id++;
+    st=/<numFmts count="\d+">/.test(st)?st.replace(/<numFmts count="(\d+)">/,(m,c)=>`<numFmts count="${+c+1}"><numFmt numFmtId="${id}" formatCode="0.0"/>`):st.replace('<fonts',`<numFmts count="1"><numFmt numFmtId="${id}" formatCode="0.0"/></numFmts><fonts`);
+    const cx=st.match(/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/);const xfs=[...cx[2].matchAll(/<xf [^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map(m=>m[0]);const add=[],cache={};
+    const mk=si=>{if(cache[si]!=null)return cache[si];let f=xfs[+si]||xfs[0];f=f.replace(/numFmtId="\d+"/,`numFmtId="${id}"`);if(!/applyNumberFormat=/.test(f))f=f.replace('<xf ','<xf applyNumberFormat="1" ');
+     if(/<alignment/.test(f))f=f.replace(/<alignment([^>]*?)\/>/,(m,a)=>`<alignment${a.replace(/\s*shrinkToFit="[^"]*"/,'')} shrinkToFit="1"/>`);
+     else if(/\/>$/.test(f))f=f.replace(/\s*\/>$/,' applyAlignment="1"><alignment shrinkToFit="1"/></xf>');else f=f.replace(/^(<xf [^>]*>)/,'$1<alignment shrinkToFit="1"/>');
+     cache[si]=xfs.length+add.length;add.push(f);return cache[si]};
+    x=x.replace(/<c r="([A-Z]+\d+)"([^>]*)>/g,(m,ref,at)=>{if(!hit.has(ref))return m;const sm=at.match(/\ss="(\d+)"/);const ns=mk(sm?sm[1]:'0');return `<c r="${ref}"${sm?at.replace(/\ss="\d+"/,` s="${ns}"`):at+` s="${ns}"`}>`});
+    st=st.replace(cx[0],`<cellXfs count="${xfs.length+add.length}">${cx[2]}${add.join('')}</cellXfs>`);
+    zip.file(p2,x);zip.file('xl/styles.xml',st)}}}
  // 制動力（B・Sのブレーキ）は整数表示のまま。サイドスリップ・速度計・前照灯は原本の書式で小数1桁
  // B・Sのローラ円周：直接入力の数値なら入力シートの参照にする
  {const p2=await sheetPath(zip,wbx,rels,'B・S');if(p2){const x=await zip.file(p2).async('string');const ref=toTpl('E57',lay);const v=n('E57');
