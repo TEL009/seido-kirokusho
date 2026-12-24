@@ -167,7 +167,11 @@ const secSS=card('ss','サイドスリップテスタ',
  opts('踏板',[['U27','左右踏板連結型'],['U28','左右踏板分離型']])+
  tbl(`<tr><th rowspan="2">項目</th><th rowspan="2"></th><th rowspan="2"></th><th colspan="2">調整前</th><th colspan="2">調整後</th><th rowspan="2">判定基準</th></tr><tr><th>トーイン</th><th>トーアウト</th><th>トーイン</th><th>トーアウト</th></tr>`,
  SSR.map(([r,a,b,s,,cr])=>`<tr><td class="l">${a}</td><td class="l">${b}</td><td>${s}</td>${['F','G','H','I'].map(c=>`<td>${inp(c+r)}</td>`).join('')}<td class="crit">${cr||''}</td></tr>`).join(''))+
- `<h3>最大目盛指示値 (mm/m)</h3><div class="opts"><label class="f">IN ${inp('M23')}</label><label class="f">OUT ${inp('M24')}</label></div>`);
+ `<h3>最大目盛指示値 (mm/m)</h3><div class="opts"><label class="f">IN ${inp('M23')}</label><label class="f">OUT ${inp('M24')}</label></div>
+ <details class="pts"><summary>踏板の型の設定（サイドスリップテスタの型式ごと）<span id="plMsg"></span></summary>
+ <p class="note">A列の型式を入れると、ここに一致する型式の踏板（連結型・分離型）を自動で選びます。1行に「型式: 連結」または「型式: 分離」と書いてください。</p>
+ <textarea id="plBox" aria-label="型式ごとの踏板の型" spellcheck="false"></textarea>
+ <div class="tools"><button class="btn" type="button" id="bPl">今の型式で選び直す</button><button class="btn" type="button" id="bPlDef">初期値に戻す</button></div></details>`);
 
 /* ---------- ブレーキ ---------- */
 const BRK=[38,39,40,41,42,43,44,45,46,47,48,49];
@@ -287,7 +291,7 @@ function applyEq(){EQS.forEach(([k,,,,sec])=>{const on=eqOn(k);document.querySel
   document.querySelectorAll(`[data-eq="${k}"]`).forEach(e=>e.hidden=!on);if(sec){$(sec).hidden=!on;const a=document.querySelector(`nav a[href="#${sec}"]`);if(a)a.hidden=!on}})}
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(saved&&saved.v&&!saved.m1){if(saved.v.E57==='560')saved.v.E57='580';saved.m1=1}
- const base=saved&&saved.v?saved.v:INIT;S={v:{},m1:1,tpl:saved?.tpl,hl:saved?.hl,eq:saved?.eq,sys:saved?.sys,pts:saved?.pts};for(const c of FIELDS)if(c in base)S.v[c]=base[c];if(!S.eq)S.eq=inferEq(S.v);
+ const base=saved&&saved.v?saved.v:INIT;S={v:{},m1:1,tpl:saved?.tpl,hl:saved?.hl,eq:saved?.eq,sys:saved?.sys,pts:saved?.pts,pl:saved?.pl};for(const c of FIELDS)if(c in base)S.v[c]=base[c];if(!S.eq)S.eq=inferEq(S.v);
  if(!saved&&!('U115' in S.v)&&typeof INIT.U1154==='boolean')S.v.U115=INIT.U1154}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function paint(){document.querySelectorAll('[data-c]').forEach(e=>{const c=e.dataset.c;if(e.classList.contains('opt'))e.setAttribute('aria-pressed',S.v[c]===true?'true':'false');else e.value=S.v[c]===true||S.v[c]===false?'':g(c)})}
@@ -369,7 +373,7 @@ document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')commit()})
 document.addEventListener('click',e=>{
  const o=e.target.closest('.opt[data-grp]');if(o){const on=o.getAttribute('aria-pressed')!=='true';o.dataset.grp.split(',').forEach(c=>S.v[c]=false);S.v[o.dataset.c]=on;paint();commit();return}
  const go=e.target.closest('[data-go]');if(go){const el=$('c_'+go.dataset.go);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}});
-const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl,sys:S.sys,pts:S.pts};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
+const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl,sys:S.sys,pts:S.pts,pl:S.pl};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
 $('bCopy').onclick=async()=>{const j=JSON.stringify({app:'ud-seido-kirokusho',ver:1,cells:S.v,eq:S.eq});$('jsonBox').value=j;try{await navigator.clipboard.writeText(j);toast('JSONをコピーしました')}catch(e){$('jsonBox').select();toast('下の欄を選択しました。手動でコピーしてください')}};
 $('bJson').onclick=()=>{try{const o=JSON.parse($('jsonBox').value);setAll(o.cells||o.v||o,o.eq);toast('JSONを読み込みました')}catch(e){toast('JSONを読み取れませんでした')}};
 $('bClear').onclick=()=>ask('入力内容をすべて消します。よろしいですか？',()=>{setAll({});toast('空にしました')});
@@ -843,6 +847,14 @@ function applyPts(show){const k=normM(g('F7'));const v=k&&ptsMap()[k];
  for(let i=0;i<6;i++){const c='E'+(38+i),val=v[i]??'';if(val==='')delete S.v[c];else S.v[c]=val;const el=$('c_'+c);if(el)el.value=val}
  $('ptsMsg').textContent=`（${g('F7')}：${v.join('・')}）`;commit();return true}
 
+
+/* ---------- サイドスリップ：踏板の型（連結・分離）を型式から自動選択 ---------- */
+const PL_DEF='IM-2254: 連結\nIM-2213: 分離\nIM-2210: 分離';
+const plMap=()=>{const m={};String(S.pl??PL_DEF).split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i)),v=l.slice(i+1);if(k&&/連結|分離/.test(v))m[k]=/連結/.test(v)?'U27':'U28'});return m};
+function applyPl(show){const k=normM(g('D7'));const u=k&&plMap()[k];
+ if(!u){if(show)$('plMsg').textContent=k?`（${g('D7')} は未登録）`:'';return false}
+ S.v.U27=u==='U27';S.v.U28=u==='U28';paint();commit();$('plMsg').textContent=`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}）`;return true}
+
 /* ---------- 矢印キーで入力欄を移動 ---------- */
 document.addEventListener('keydown',e=>{const el=e.target;if(!el.matches?.('input[data-c],select[data-c]')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
  const k=e.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
@@ -861,7 +873,12 @@ if(!Object.keys(INIT).length)$('bInit').hidden=true;
 const start=d=>{load();if(d&&d.v){S=d;if(!S.eq)S.eq=inferEq(S.v)}paint();applyEq();
  if(S.pts!=null){const have=new Set(S.pts.split(/\n/).map(l=>normM(l.split(/[:：]/)[0])));const add=PTS_DEF.split('\n').filter(l=>!have.has(normM(l.split(':')[0])));if(add.length)S.pts=S.pts.replace(/\s*$/,'')+'\n'+add.join('\n')}
  $('ptsBox').value=S.pts??PTS_DEF;$('ptsBox').addEventListener('input',e=>{e.stopPropagation();S.pts=$('ptsBox').value;save()},true);
- $('c_F7').addEventListener('change',()=>{applyPts(true)});$('bPts').onclick=()=>{if(applyPts(true))toast('測定ポイントを入れました');else toast('この型式は登録されていません')};
+ $('c_F7').addEventListener('change',()=>{applyPts(true)});
+ if(S.pl!=null){const have=new Set(S.pl.split(/\n/).map(l=>normM(l.split(/[:：]/)[0])));const add=PL_DEF.split('\n').filter(l=>!have.has(normM(l.split(':')[0])));if(add.length)S.pl=S.pl.replace(/\s*$/,'')+'\n'+add.join('\n')}
+ $('plBox').value=S.pl??PL_DEF;$('plBox').addEventListener('input',e=>{e.stopPropagation();S.pl=$('plBox').value;save()},true);
+ $('c_D7').addEventListener('change',()=>{applyPl(true)});$('bPl').onclick=()=>{if(applyPl(true))toast('踏板の型を選びました');else toast('この型式は登録されていません')};
+ $('bPlDef').onclick=()=>{S.pl=PL_DEF;$('plBox').value=PL_DEF;save();toast('初期値に戻しました')};
+ {const k=normM(g('D7'));const u=plMap()[k];$('plMsg').textContent=u?`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}）`:''}$('bPts').onclick=()=>{if(applyPts(true))toast('測定ポイントを入れました');else toast('この型式は登録されていません')};
  $('bPtsDef').onclick=()=>{S.pts=PTS_DEF;$('ptsBox').value=PTS_DEF;save();toast('初期値に戻しました')};
  {const k=normM(g('F7'));const v=ptsMap()[k];$('ptsMsg').textContent=v?`（${g('F7')}：${v.join('・')}）`:''}
  evaluate();syncName();paintTpl()};
