@@ -79,6 +79,9 @@ input[readonly]{background:transparent;border-style:dashed}
 .dt{position:relative;display:block}.dt input[data-c]{padding-inline-end:34px}
 .dt .cal{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:0;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;border-radius:6px}
 .dt .cal:hover{color:var(--acc)}.dt .pk{position:absolute;inset-inline-end:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;min-height:0}
+.pts{margin-top:12px}.pts summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px}.pts summary span{font-weight:400;font-size:13px;color:var(--mut)}
+.pts textarea{min-height:110px;font-size:14px}
+input:disabled{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px);border-style:dashed;color:transparent}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 </style>
 <main id="main">
@@ -173,7 +176,11 @@ const secBrk=card('brk','ブレーキテスタ',
  opts('単位',[['U45','N'],['U46','daN'],['U47','hN'],['U48','kg']])+
  tbl(`<tr><th rowspan="2"></th><th rowspan="2">測定点</th><th colspan="2">調整前 右</th><th colspan="2">調整前 左</th><th colspan="2">調整後 右</th><th colspan="2">調整後 左</th><th rowspan="2">最大誤差</th><th rowspan="2">左右差</th></tr><tr>${'<th>増</th><th>減</th>'.repeat(4)}</tr>`,
  BRK.map(r=>`<tr><td class="l">${r===38?'前輪<br>(二輪BS)':r===44?'後輪':''}</td><td>${r<44?inp('E'+r,{al:'測定点'}):`<span id="pt${r}"></span>`}</td>${bc.map(c=>`<td>${inp(c+r)}</td>`).join('')}<td><span class="cv" id="be${r}"></span></td><td><span class="cv" id="lr${r}"></span></td></tr>`).join(''))+
- `<p class="note">判定基準：指示すべき値の±5%以下、かつ左右差5%以下。後輪の測定点は前輪と同じ値を使います。</p>`);
+ `<p class="note">判定基準：指示すべき値の±5%以下、かつ左右差5%以下。後輪の測定点は前輪と同じ値を使います。最大荷重（最後の測定点）は減荷重を測らないので入力欄を閉じ、印刷では斜線にします。</p>
+ <details class="pts"><summary>測定ポイントの設定（ブレーキテスタの型式ごと）<span id="ptsMsg"></span></summary>
+ <p class="note">B列の型式を入れると、ここに一致する型式の測定ポイントを自動で入れます。1行に「型式: 測定ポイントをカンマ区切り」で書いてください。</p>
+ <textarea id="ptsBox" aria-label="型式ごとの測定ポイント" spellcheck="false"></textarea>
+ <div class="tools"><button class="btn" type="button" id="bPts">今の型式で測定ポイントを入れ直す</button><button class="btn" type="button" id="bPtsDef">初期値に戻す</button></div></details>`);
 
 /* ---------- 速度計 ---------- */
 const SPD=[[53,'前輪 (二輪BS)',1.2],[54,'',1.8],[55,'後輪',1.2],[56,'',1.8]];
@@ -280,7 +287,7 @@ function applyEq(){EQS.forEach(([k,,,,sec])=>{const on=eqOn(k);document.querySel
   document.querySelectorAll(`[data-eq="${k}"]`).forEach(e=>e.hidden=!on);if(sec){$(sec).hidden=!on;const a=document.querySelector(`nav a[href="#${sec}"]`);if(a)a.hidden=!on}})}
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(saved&&saved.v&&!saved.m1){if(saved.v.E57==='560')saved.v.E57='580';saved.m1=1}
- const base=saved&&saved.v?saved.v:INIT;S={v:{},m1:1,tpl:saved?.tpl,hl:saved?.hl,eq:saved?.eq};for(const c of FIELDS)if(c in base)S.v[c]=base[c];if(!S.eq)S.eq=inferEq(S.v);
+ const base=saved&&saved.v?saved.v:INIT;S={v:{},m1:1,tpl:saved?.tpl,hl:saved?.hl,eq:saved?.eq,sys:saved?.sys,pts:saved?.pts};for(const c of FIELDS)if(c in base)S.v[c]=base[c];if(!S.eq)S.eq=inferEq(S.v);
  if(!saved&&!('U115' in S.v)&&typeof INIT.U1154==='boolean')S.v.U115=INIT.U1154}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function paint(){document.querySelectorAll('[data-c]').forEach(e=>{const c=e.dataset.c;if(e.classList.contains('opt'))e.setAttribute('aria-pressed',S.v[c]===true?'true':'false');else e.value=S.v[c]===true||S.v[c]===false?'':g(c)})}
@@ -297,9 +304,10 @@ function evaluate(){
  // SS
  SSR.forEach(([r,a,b,s,lim])=>['F','G','H','I'].forEach(c=>chk('ss',c+r,lim,null,`SS ${r<26?'指示':r<30?'作動力':'解放'} ${s} ${c<'H'?'調整前':'調整後'}`)));
  // ブレーキ
- BRK.forEach(r=>{const p=n('E'+(r<44?r:r-6));if(r>=44)$('pt'+r).textContent=p??'';let me=null,ml=null;
-  if(p>0){bc.forEach(c=>{const v=n(c+r);if(v==null)return;const e=(v-p)/p*100;if(me==null||Math.abs(e)>Math.abs(me))me=e;if(Math.abs(e)>5+1e-9)bad('brk',c+r,`ブレーキ ${r<44?'前':'後'} ${p} の誤差 ${fmt(e,2)}%`)});
-   [['F','H'],['G','I'],['J','L'],['K','M']].forEach(([a,b])=>{const x=n(a+r),y=n(b+r);if(x==null||y==null)return;const l=Math.abs(x-y)/p*100;if(ml==null||l>ml)ml=l;if(l>5+1e-9){bad('brk',a+r,`ブレーキ ${r<44?'前':'後'} ${p} の左右差 ${fmt(l,2)}%`);$('c_'+b+r).classList.add('ng')}})}
+ const mx=maxRows();BRK.forEach(r=>{const noPt=String(g('E'+(r<44?r:r-6))).trim()==='';for(const c of bc){const el=$('c_'+c+r);const off=noPt||(mx.includes(r)&&'GIKM'.includes(c));if(el&&el.disabled!==off){el.disabled=off;el.placeholder=off&&!noPt?'－':''}}});
+ BRK.forEach(r=>{const p=n('E'+(r<44?r:r-6));if(r>=44)$('pt'+r).textContent=p??'';let me=null,ml=null;const isMax=mx.includes(r);
+  if(p>0||p===0&&false){bc.forEach(c=>{if(isMax&&'GIKM'.includes(c))return;const v=n(c+r);if(v==null)return;const e=(v-p)/p*100;if(me==null||Math.abs(e)>Math.abs(me))me=e;if(Math.abs(e)>5+1e-9)bad('brk',c+r,`ブレーキ ${r<44?'前':'後'} ${p} の誤差 ${fmt(e,2)}%`)});
+   [['F','H'],['G','I'],['J','L'],['K','M']].forEach(([a,b])=>{if(isMax&&'GK'.includes(a))return;const x=n(a+r),y=n(b+r);if(x==null||y==null)return;const l=Math.abs(x-y)/p*100;if(ml==null||l>ml)ml=l;if(l>5+1e-9){bad('brk',a+r,`ブレーキ ${r<44?'前':'後'} ${p} の左右差 ${fmt(l,2)}%`);$('c_'+b+r).classList.add('ng')}})}
   const be=$('be'+r),lr=$('lr'+r);be.textContent=me==null?'':fmt(me,2)+'%';be.className='cv '+(me==null?'':Math.abs(me)>5?'ng':'ok');lr.textContent=ml==null?'':fmt(ml,2)+'%';lr.className='cv '+(ml==null?'':ml>5?'ng':'ok')});
  // 速度計
  SPD.forEach(([r,,lim])=>{const p=n('E'+r);if(p!=null)['F','I'].forEach(c=>chk('spd',c+r,lim,p,`速度計 ${r<55?'前':'後'} ${p}km/h ${c==='F'?'調整前':'調整後'}`))});
@@ -361,7 +369,7 @@ document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')commit()})
 document.addEventListener('click',e=>{
  const o=e.target.closest('.opt[data-grp]');if(o){const on=o.getAttribute('aria-pressed')!=='true';o.dataset.grp.split(',').forEach(c=>S.v[c]=false);S.v[o.dataset.c]=on;paint();commit();return}
  const go=e.target.closest('[data-go]');if(go){const el=$('c_'+go.dataset.go);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}});
-const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
+const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl,sys:S.sys,pts:S.pts};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
 $('bCopy').onclick=async()=>{const j=JSON.stringify({app:'ud-seido-kirokusho',ver:1,cells:S.v,eq:S.eq});$('jsonBox').value=j;try{await navigator.clipboard.writeText(j);toast('JSONをコピーしました')}catch(e){$('jsonBox').select();toast('下の欄を選択しました。手動でコピーしてください')}};
 $('bJson').onclick=()=>{try{const o=JSON.parse($('jsonBox').value);setAll(o.cells||o.v||o,o.eq);toast('JSONを読み込みました')}catch(e){toast('JSONを読み取れませんでした')}};
 $('bClear').onclick=()=>ask('入力内容をすべて消します。よろしいですか？',()=>{setAll({});toast('空にしました')});
@@ -439,11 +447,16 @@ async function buildXlsx(){
  zip.file(path,X.serializeToString(doc));
  // チェックボックスの表示状態を入力値に合わせる（U1154のリンク誤りも修正）
  const on=t=>S.v[BMAP[t]]===true;
- for(const f of Object.keys(zip.files).filter(f=>/^xl\/ctrlProps\/.*\.xml$/.test(f))){let x=(await zip.file(f).async('string'));if(lay==='abs')x=x.replace(/\$U\$1154/g,'$U$115').replace(/入力シート!\$N\$2531/g,'入力シート!$U$26');else x=x.replace(/入力シート!\$N\$2530/g,'入力シート!$N$25');
+ // B・Sの単位チェックボックスは自シートのG49〜J49（空セル）につながっているため、入力シートの単位につなぎ直す
+ const bsFiles=new Set();{const bp=await sheetPath(zip,wbx,rels,'B・S');const rf=bp&&zip.file(bp.replace(/worksheets\/(sheet\d+\.xml)$/,'worksheets/_rels/$1.rels'));
+  if(rf){const rx=await rf.async('string');for(const m of rx.matchAll(/Target="([^"]+)"/g)){const t=m[1].replace(/^\.\.\//,'xl/').replace(/^\/xl\//,'xl/');bsFiles.add(t)}}}
+ const UNIT=lay==='multi'?['G49','H49','I49','J49']:['U45','U46','U47','U48'];
+ const relinkBS=(f,x)=>bsFiles.has(f)?x.replace(/(fmlaLink="|<x:FmlaLink>\s*)\$([G-J])\$49/g,(m,pre,col)=>{const u=UNIT[col.charCodeAt(0)-71];return `${pre}入力シート!$${u.replace(/\d+/,'')}$${u.replace(/\D+/,'')}`}):x;
+ for(const f of Object.keys(zip.files).filter(f=>/^xl\/ctrlProps\/.*\.xml$/.test(f))){let x=relinkBS(f,await zip.file(f).async('string'));if(lay==='abs')x=x.replace(/\$U\$1154/g,'$U$115').replace(/入力シート!\$N\$2531/g,'入力シート!$U$26');else x=x.replace(/入力シート!\$N\$2530/g,'入力シート!$N$25');
   const m=x.match(/fmlaLink="([^"]+)"/),l=m&&linkCell(m[1]);
   if(l&&l.c in BMAP){x=x.replace(/\s*checked="[^"]*"/,'');if(on(l.c))x=x.replace('objectType="CheckBox"','objectType="CheckBox" checked="Checked"')}
   zip.file(f,x)}
- for(const f of Object.keys(zip.files).filter(f=>/^xl\/drawings\/.*\.vml$/.test(f))){let x=(await zip.file(f).async('string'));if(lay==='abs')x=x.replace(/\$U\$1154/g,'$U$115').replace(/入力シート!\$N\$2531/g,'入力シート!$U$26');else x=x.replace(/入力シート!\$N\$2530/g,'入力シート!$N$25');
+ for(const f of Object.keys(zip.files).filter(f=>/^xl\/drawings\/.*\.vml$/.test(f))){let x=relinkBS(f,await zip.file(f).async('string'));if(lay==='abs')x=x.replace(/\$U\$1154/g,'$U$115').replace(/入力シート!\$N\$2531/g,'入力シート!$U$26');else x=x.replace(/入力シート!\$N\$2530/g,'入力シート!$N$25');
   x=x.replace(/<x:ClientData[\s\S]*?<\/x:ClientData>/g,cd=>{const m=cd.match(/<x:FmlaLink>([\s\S]*?)<\/x:FmlaLink>/),l=m&&linkCell(m[1].trim());if(!l||!(l.c in BMAP))return cd;
    cd=cd.replace(/<x:Checked>[\s\S]*?<\/x:Checked>/g,'');return on(l.c)?cd.replace('</x:ClientData>','<x:Checked>1</x:Checked></x:ClientData>'):cd});
   zip.file(f,x)}
@@ -452,6 +465,23 @@ async function buildXlsx(){
    const esc2=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
    for(const [ref,src] of [['AA33','J13'],['AA34','K13']]){const v=eqOn('H')?g(src):'';x=x.replace(new RegExp(`<c r="${ref}"([^>]*?)(/>|>[\\s\\S]*?</c>)`),(m,at)=>{at=at.replace(/\s*t="[^"]*"/,'');return v?`<c r="${ref}"${at} t="inlineStr"><is><t>${esc2(v)}</t></is></c>`:`<c r="${ref}"${at}/>`})}
    zip.file(p2,x)}}
+ // B・Sブレーキ：測定点の数に合わせて行を作り直す（空欄は空白、最大荷重は減荷重なし＋斜線）
+ {const p2=await sheetPath(zip,wbx,rels,'B・S');if(p2&&eqOn('B')){let x=await zip.file(p2).async('string');
+   const R=[27,30,33,36,39,42],k=ptCount(),mxi=k>=2?k-1:-1;
+   const dRow=lay==='multi'?36:42,nRow=lay==='multi'?33:39;
+   const sOf=ref=>{const m=x.match(new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>)`));const s=m&&m[1].match(/\ss="(\d+)"/);return s?s[1]:null};
+   const sty={D:[sOf('D'+nRow),sOf('D'+dRow)],F:[sOf('F'+nRow),sOf('F'+dRow)]};
+   const put=(ref,f,st)=>{const re=new RegExp(`<c r="${ref}"([^>]*?)(/>|>[\\s\\S]*?</c>)`);if(!re.test(x))return;x=x.replace(re,(m,at)=>{at=at.replace(/\s*t="[^"]*"/,'');if(st)at=at.replace(/\ss="\d+"/,'')+` s="${st}"`;return f?`<c r="${ref}"${at}><f>${f}</f></c>`:`<c r="${ref}"${at}/>`})};
+   const IN=r=>toTpl('E'+r,lay).slice(1);
+   R.forEach((pr,i)=>{const ir=IN(38+i);const ref=c=>`入力シート!${c}${ir}`;const w=(c,minus)=>`IF(ISBLANK(${ref(c)}),"",${ref(c)}${minus?'-B'+pr:''})`;
+    const has=i<k;put('B'+pr,has?w('E'):null);put('C'+pr,has?w('F',1):null);put('E'+pr,has?w('H',1):null);
+    const isMax=i===mxi;put('D'+pr,has&&!isMax?w('G',1):null,sty.D[isMax?1:0]);put('F'+pr,has&&!isMax?w('I',1):null,sty.F[isMax?1:0])});
+   zip.file(p2,x)}}
+ // 入力シートを直接引く数式は、入力が空なら空白を表示する
+ for(const nm of ['A・H','B・S','Ｈ兼手','Ｈ兼走自','Ｈ兼す自','CO・HC','DS・OP','DS・P']){const p2=await sheetPath(zip,wbx,rels,nm);if(!p2)continue;const x=await zip.file(p2).async('string');
+  const y=x.replace(/<f>(入力シート!\$?([A-Z]+)\$?(\d+))(-\$?[A-Z]+\$?\d+)?<\/f>/g,(m,a,c,r,minus)=>`<f>IF(ISBLANK(入力シート!${c}${r}),"",${a}${minus||''})</f>`);if(y!==x)zip.file(p2,y)}
+ // 誤差の表示を小数1桁に（+0 → +0.0）
+ {const st=await zip.file('xl/styles.xml').async('string');const y=st.replace(/formatCode="\\\+0;\\-0;0"/g,'formatCode="\\+0.0;\\-0.0;0.0"');if(y!==st)zip.file('xl/styles.xml',y)}
  // B・Sのローラ円周：直接入力の数値なら入力シートの参照にする
  {const p2=await sheetPath(zip,wbx,rels,'B・S');if(p2){const x=await zip.file(p2).async('string');const ref=toTpl('E57',lay);const v=n('E57');
    const y=x.replace(/<c r="L53"([^>]*?)>(<v>[^<]*<\/v>)<\/c>/,(m,a)=>`<c r="L53"${a.replace(/\s*t="[^"]*"/,'')}><f>入力シート!${ref}</f>${v==null?'':`<v>${v}</v>`}</c>`);
@@ -802,6 +832,18 @@ document.addEventListener('input',()=>paintTpl());
 window.__buildXlsx=buildXlsx;window.__S=()=>S;
 
 
+
+/* ---------- ブレーキ：測定ポイントと最大荷重 ---------- */
+const ptCount=()=>{let k=0;for(let r=38;r<=43;r++){if(String(g('E'+r)).trim()==='')break;k++}return k};
+const maxRows=()=>{const k=ptCount();return k>=2?[37+k,43+k]:[]};
+const PTS_DEF='IM-2538: 0,40,720,1200\nIM-2588: 0,40,600,1000\nIM-2592: 0,40,600,1000';
+const normM=x=>z2h(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const ptsMap=()=>{const m={};String(S.pts??PTS_DEF).split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i));const v=z2h(l.slice(i+1)).split(/[,、\s]+/).map(x=>x.trim()).filter(x=>x!==''&&!isNaN(+x));if(k&&v.length)m[k]=v});return m};
+function applyPts(show){const k=normM(g('F7'));const v=k&&ptsMap()[k];
+ if(!v){if(show)$('ptsMsg').textContent=k?`（${g('F7')} は未登録）`:'';return false}
+ for(let i=0;i<6;i++){const c='E'+(38+i),val=v[i]??'';if(val==='')delete S.v[c];else S.v[c]=val;const el=$('c_'+c);if(el)el.value=val}
+ $('ptsMsg').textContent=`（${g('F7')}：${v.join('・')}）`;commit();return true}
+
 /* ---------- 矢印キーで入力欄を移動 ---------- */
 document.addEventListener('keydown',e=>{const el=e.target;if(!el.matches?.('input[data-c],select[data-c]')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
  const k=e.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
@@ -817,7 +859,12 @@ document.addEventListener('keydown',e=>{const el=e.target;if(!el.matches?.('inpu
 
 if(!Object.keys(INIT).length)$('bInit').hidden=true;
 /* ---------- 起動 ---------- */
-const start=d=>{load();if(d&&d.v){S=d;if(!S.eq)S.eq=inferEq(S.v)}paint();applyEq();evaluate();syncName();paintTpl()};
+const start=d=>{load();if(d&&d.v){S=d;if(!S.eq)S.eq=inferEq(S.v)}paint();applyEq();
+ $('ptsBox').value=S.pts??PTS_DEF;$('ptsBox').addEventListener('input',e=>{e.stopPropagation();S.pts=$('ptsBox').value;save()},true);
+ $('c_F7').addEventListener('change',()=>{applyPts(true)});$('bPts').onclick=()=>{if(applyPts(true))toast('測定ポイントを入れました');else toast('この型式は登録されていません')};
+ $('bPtsDef').onclick=()=>{S.pts=PTS_DEF;$('ptsBox').value=PTS_DEF;save();toast('初期値に戻しました')};
+ {const k=normM(g('F7'));const v=ptsMap()[k];$('ptsMsg').textContent=v?`（${g('F7')}：${v.join('・')}）`:''}
+ evaluate();syncName();paintTpl()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
 </script>
