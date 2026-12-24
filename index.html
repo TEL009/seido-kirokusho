@@ -835,7 +835,7 @@ window.__buildXlsx=buildXlsx;window.__S=()=>S;
 /* ---------- ブレーキ：測定ポイントと最大荷重 ---------- */
 const ptCount=()=>{let k=0;for(let r=38;r<=43;r++){if(String(g('E'+r)).trim()==='')break;k++}return k};
 const maxRows=()=>{const k=ptCount();return k>=2?[37+k,43+k]:[]};
-const PTS_DEF='IM-2538: 0,40,720,1200\nIM-2588: 0,40,600,1000\nIM-2592: 0,40,600,1000';
+const PTS_DEF='IM-2538: 0,40,720,1200\nIM-2588: 0,40,600,1000\nIM-2592: 0,40,600,1000\nIM-2589: 0,40,600,1000,1800,3000\nIM-2599: 0,40,600,1000,1800,3000\nIM-2593: 0,40,600,1000,1800,3000';
 const normM=x=>z2h(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const ptsMap=()=>{const m={};String(S.pts??PTS_DEF).split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i));const v=z2h(l.slice(i+1)).split(/[,、\s]+/).map(x=>x.trim()).filter(x=>x!==''&&!isNaN(+x));if(k&&v.length)m[k]=v});return m};
 function applyPts(show){const k=normM(g('F7'));const v=k&&ptsMap()[k];
@@ -859,6 +859,7 @@ document.addEventListener('keydown',e=>{const el=e.target;if(!el.matches?.('inpu
 if(!Object.keys(INIT).length)$('bInit').hidden=true;
 /* ---------- 起動 ---------- */
 const start=d=>{load();if(d&&d.v){S=d;if(!S.eq)S.eq=inferEq(S.v)}paint();applyEq();
+ if(S.pts!=null){const have=new Set(S.pts.split(/\n/).map(l=>normM(l.split(/[:：]/)[0])));const add=PTS_DEF.split('\n').filter(l=>!have.has(normM(l.split(':')[0])));if(add.length)S.pts=S.pts.replace(/\s*$/,'')+'\n'+add.join('\n')}
  $('ptsBox').value=S.pts??PTS_DEF;$('ptsBox').addEventListener('input',e=>{e.stopPropagation();S.pts=$('ptsBox').value;save()},true);
  $('c_F7').addEventListener('change',()=>{applyPts(true)});$('bPts').onclick=()=>{if(applyPts(true))toast('測定ポイントを入れました');else toast('この型式は登録されていません')};
  $('bPtsDef').onclick=()=>{S.pts=PTS_DEF;$('ptsBox').value=PTS_DEF;save();toast('初期値に戻しました')};
