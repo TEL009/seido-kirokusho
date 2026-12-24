@@ -41,8 +41,8 @@ nav.links a:hover{background:#34373c}
 <header class="top">
  <div class="bar">
   <h1>自動車検査用機械器具改造等精度記録書<small id="subt">入力フォーム</small></h1>
-  <div class="tabs" role="tablist" aria-label="画面の切り替え"><button type="button" role="tab" id="tabIn" aria-selected="true">入力</button><button type="button" role="tab" id="tabRv" aria-selected="false">レビュー（帳票確認）</button></div>
-  <div class="gauge"><a class="ver" id="ver" href="#data" title="更新履歴">v2.1.0</a><span class="pill" id="ngPill">判定外 <b id="ngN">0</b></span><span class="pill">未入力 <b id="blankN">0</b></span></div>
+  <div class="tabs" role="tablist" aria-label="画面の切り替え"><button type="button" role="tab" id="tabIn" aria-selected="true">入力</button><button type="button" role="tab" id="tabRv" aria-selected="false">レビュー（帳票確認）</button><button type="button" role="tab" id="tabMd" aria-selected="false">型式設定</button></div>
+  <div class="gauge"><a class="ver" id="ver" href="#data" title="更新履歴">v2.2.0</a><span class="pill" id="ngPill">判定外 <b id="ngN">0</b></span><span class="pill">未入力 <b id="blankN">0</b></span></div>
  </div>
  <nav class="links" id="nav"></nav>
 </header>
@@ -87,8 +87,11 @@ input[readonly]{background:transparent;border-style:dashed}
 .pts{margin-top:12px}.pts summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px}.pts summary span{font-weight:400;font-size:13px;color:var(--mut)}
 .pts textarea{min-height:110px;font-size:14px}
 input:disabled{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px);border-style:dashed;color:transparent}
-.shl{margin:4px 0 8px;padding:8px 10px;background:var(--inp);border:1px solid var(--line);border-radius:8px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-height:160px;overflow:auto}
-h3 .shSt{font-weight:400;font-size:12px;margin-inline-start:8px}
+#models{max-width:1240px;margin:0 auto;padding:16px 16px 80px}.mdwrap{display:grid;gap:16px}
+h3 .mdst{font-weight:400;font-size:12px;margin-inline-start:8px}
+table.mdt input.t{min-width:9em}table.mdt input.n{width:5.5em}table.mdt td.none{color:var(--mut);font-size:13px;padding:10px}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:13px}
+#mdOut{margin-top:10px}
 .hist{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:14px}.hist span{color:var(--mut);font-size:13px}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 </style>
@@ -105,6 +108,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
   <p class="note"><span id="tplNote"></span><br>表示する印刷シート：<b id="shList"></b>（改造対象機器に合わせて表示）。帳票は原本Excelと同じ様式をブラウザで組み立てます。「PDF印刷（A4）」で印刷画面が開くので、送信先に「PDFに保存」を選んでください（ファイル名はファイル名欄の内容になります）。</p>
  </section>
 </main>
+<div id="models" hidden></div>
 
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px}
@@ -150,7 +154,7 @@ body.rv{overflow:hidden}
 @page port{size:A4 portrait;margin:0}
 .rp-page.land{page:land}.rp-page.port{page:port}
 @media print{
- header.top,main,.rvbar,.toast,dialog{display:none!important}
+ header.top,main,#models,.rvbar,.toast,dialog{display:none!important}
  html,body{background:#fff!important;overflow:visible!important}
  #review{display:block!important;position:static;overflow:visible;background:#fff}
  #rvPages{zoom:1!important;padding:0;gap:0;display:block}
@@ -228,12 +232,7 @@ const secSS=card('ss','サイドスリップテスタ',
  tbl(`<tr><th rowspan="2">項目</th><th rowspan="2"></th><th rowspan="2"></th><th colspan="2">調整前</th><th colspan="2">調整後</th><th rowspan="2">判定基準</th></tr><tr><th>トーイン</th><th>トーアウト</th><th>トーイン</th><th>トーアウト</th></tr>`,
  SSR.map(([r,a,b,s,,cr])=>`<tr><td class="l">${a}</td><td class="l">${b}</td><td>${s}</td>${['F','G','H','I'].map(c=>`<td>${inp(c+r)}</td>`).join('')}<td class="crit">${cr||''}</td></tr>`).join(''))+
  `<p class="note">印刷する指示精度（ゼロ・5目盛）の小数の桁：<b id="ssDpTxt"></b>　<span id="ssLenTxt"></span></p><h3>最大目盛指示値 (mm/m)</h3><div class="opts"><label class="f">IN ${inp('M23')}</label><label class="f">OUT ${inp('M24')}</label></div>
- <details class="pts"><summary>サイドスリップテスタの型式設定（踏板・小数の桁）<span id="plMsg"></span></summary>
- <p class="note">A列の型式を入れると、ここに一致する型式の踏板（連結型・分離型）を自動で選びます。1行に「型式: 連結 500」「型式: 分離 1000」のように、踏板の型と長さ（mm）を書きます。長さは上の「踏板の長さ」欄に入り、手で書き換えることもできます。印刷の小数の桁を変える型式は「型式: 分離 0.00」のように後ろに付けます（一般機のときに使います。多機能メーターは常に0.00、ABSユニットは0.0）。</p>
- <h3>共有設定（全員共通・管理者が更新）<span class="shSt"></span></h3><pre class="shl" id="plShared"></pre>
- <h3>この端末だけの追加</h3><p class="note">共有設定にまだない型式を、その場で使うときに書きます。同じ型式が共有設定にあれば共有設定が優先されます。</p>
- <textarea id="plBox" aria-label="この端末だけの踏板の設定" spellcheck="false" placeholder="例）IM-2201: 分離 500"></textarea>
- <div class="tools"><button class="btn" type="button" id="bPl">今の型式で選び直す</button><button class="btn" type="button" id="bPlDef">この端末の追加を消す</button></div></details>`);
+ <p class="note">型式ごとの踏板・長さ・小数の桁は、上の「型式設定」タブで管理します。<span id="plMsg"></span></p><div class="tools"><button class="btn" type="button" id="bPl">今の型式で選び直す</button></div>`);
 
 /* ---------- ブレーキ ---------- */
 const BRK=[38,39,40,41,42,43,44,45,46,47,48,49];
@@ -243,12 +242,7 @@ const secBrk=card('brk','ブレーキテスタ',
  tbl(`<tr><th rowspan="2"></th><th rowspan="2">測定点</th><th colspan="2">調整前 右</th><th colspan="2">調整前 左</th><th colspan="2">調整後 右</th><th colspan="2">調整後 左</th><th rowspan="2">最大誤差</th><th rowspan="2">左右差</th></tr><tr>${'<th>増</th><th>減</th>'.repeat(4)}</tr>`,
  BRK.map(r=>`<tr><td class="l">${r===38?'前輪<br>(二輪BS)':r===44?'後輪':''}</td><td>${r<44?inp('E'+r,{al:'測定点'}):`<span id="pt${r}"></span>`}</td>${bc.map(c=>`<td>${inp(c+r)}</td>`).join('')}<td><span class="cv" id="be${r}"></span></td><td><span class="cv" id="lr${r}"></span></td></tr>`).join(''))+
  `<p class="note">判定基準：指示すべき値の±5%以下、かつ左右差5%以下。後輪の測定点は前輪と同じ値を使います。最大荷重（最後の測定点）は減荷重を測らないので入力欄を閉じ、印刷では斜線にします。</p>
- <details class="pts"><summary>測定ポイントの設定（ブレーキテスタの型式ごと）<span id="ptsMsg"></span></summary>
- <p class="note">B列の型式を入れると、ここに一致する型式の測定ポイントを自動で入れます。1行に「型式: 測定ポイントをカンマ区切り」で書いてください。</p>
- <h3>共有設定（全員共通・管理者が更新）<span class="shSt"></span></h3><pre class="shl" id="ptsShared"></pre>
- <h3>この端末だけの追加</h3><p class="note">共有設定にまだない型式を、その場で使うときに書きます。同じ型式が共有設定にあれば共有設定が優先されます。</p>
- <textarea id="ptsBox" aria-label="この端末だけの測定ポイント" spellcheck="false" placeholder="例）IM-2538: 0,40,720,1200"></textarea>
- <div class="tools"><button class="btn" type="button" id="bPts">今の型式で測定ポイントを入れ直す</button><button class="btn" type="button" id="bPtsDef">この端末の追加を消す</button></div></details>`);
+ <p class="note">型式ごとの測定ポイントは、上の「型式設定」タブで管理します。<span id="ptsMsg"></span></p><div class="tools"><button class="btn" type="button" id="bPts">今の型式で測定ポイントを入れ直す</button></div>`);
 
 /* ---------- 速度計 ---------- */
 const SPD=[[53,'前輪 (二輪BS)',1.2],[54,'',1.8],[55,'後輪',1.2],[56,'',1.8]];
@@ -297,7 +291,7 @@ const secOP=card('op','オパシメータ',
  <h3>外観・作動</h3><div class="grid2"><label class="f">採取管${sel('E121')}</label><label class="f">導管${sel('E122')}</label><label class="f">検出部のファン及び排気${sel('H121')}</label></div>`);
 
 /* ---------- データ ---------- */
-const HIST=[["2.1.0","2026-12-24","型式の設定（踏板・小数の桁・ブレーキ測定ポイント）を全員共通の共有設定（GitHubの settings.json）から読むように。管理者は「共有設定の更新」で中身を作ってGitHubに貼るだけ。各端末では共有設定にない型式を一時的に追加できる。JSONのコピー・読み込みに様式や型式設定も含めるように。IM-2201（分離・500mm）を追加"],["2.0.2","2026-12-24","Ｈ兼走自の機器欄の左端の線が欠けていたのを修正。iPhoneで☑が絵文字で表示されないように"],["2.0.1","2026-12-24","帳票の罫線の欠けを修正（隣のセル側に付いている罫線、所有者・機器欄の外枠）"],["2.0.0","2026-12-24","帳票（印刷シート全8様式）をブラウザで直接組み立てる方式に変更。上部の「レビュー（帳票確認）」で拡大・ページ移動・判定外／未入力の強調表示ができ、「PDF印刷（A4）」で罫線がくっきりしたPDFを保存できる（横・縦のページが混在しても原本どおり）。埋め込みの原本Excel・画像式PDF・Excel出力・雛形の読み込みは廃止して軽量化。Ｈ兼手の光度500・700・1000の行が1行上の入力を参照していた原本の誤りを修正。踏板の長さを起動時の表示にも反映"],["1.9.0","2026-12-24","サイドスリップ：踏板の長さの記入欄を追加。型式設定から自動選択、印刷の《踏板の長さ○○mm型》とアナログ指示計の判定基準に反映"],["1.8.1","2026-12-24","B・S：速度計の欄に単位が出ていたのを修正、原本の「レ」の図形を削除し測定荷重欄の単位も☑／□表示に"],["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
+const HIST=[["2.2.0","2026-12-24","上部に「型式設定」タブを追加。サイドスリップ（踏板の型・長さ・一般機の小数の桁）とブレーキ（測定点）の型式ごとの設定を表で確認・編集できるように。共有設定の編集（管理者）もこの画面から行い、settings.json の中身を作ってGitHubに貼るだけで全員に反映"],["2.1.0","2026-12-24","型式の設定（踏板・小数の桁・ブレーキ測定ポイント）を全員共通の共有設定（GitHubの settings.json）から読むように。管理者は「共有設定の更新」で中身を作ってGitHubに貼るだけ。各端末では共有設定にない型式を一時的に追加できる。JSONのコピー・読み込みに様式や型式設定も含めるように。IM-2201（分離・500mm）を追加"],["2.0.2","2026-12-24","Ｈ兼走自の機器欄の左端の線が欠けていたのを修正。iPhoneで☑が絵文字で表示されないように"],["2.0.1","2026-12-24","帳票の罫線の欠けを修正（隣のセル側に付いている罫線、所有者・機器欄の外枠）"],["2.0.0","2026-12-24","帳票（印刷シート全8様式）をブラウザで直接組み立てる方式に変更。上部の「レビュー（帳票確認）」で拡大・ページ移動・判定外／未入力の強調表示ができ、「PDF印刷（A4）」で罫線がくっきりしたPDFを保存できる（横・縦のページが混在しても原本どおり）。埋め込みの原本Excel・画像式PDF・Excel出力・雛形の読み込みは廃止して軽量化。Ｈ兼手の光度500・700・1000の行が1行上の入力を参照していた原本の誤りを修正。踏板の長さを起動時の表示にも反映"],["1.9.0","2026-12-24","サイドスリップ：踏板の長さの記入欄を追加。型式設定から自動選択、印刷の《踏板の長さ○○mm型》とアナログ指示計の判定基準に反映"],["1.8.1","2026-12-24","B・S：速度計の欄に単位が出ていたのを修正、原本の「レ」の図形を削除し測定荷重欄の単位も☑／□表示に"],["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
 const secData=card('data','保存・読み込み',`
  <div class="tools">
   <button class="btn pri" id="bXlsx" type="button">Excelの入力シートを読み込む</button>
@@ -306,9 +300,7 @@ const secData=card('data','保存・読み込み',`
   <button class="btn" id="bClear" type="button">空にする</button>
   <button class="btn" id="bInit" type="button">浜松260913に戻す</button>
  </div>
- <details class="pts"><summary>共有設定の更新（管理者用）</summary>
- <p class="note">型式の設定（踏板・小数の桁・測定ポイント）は、GitHubの settings.json を全員で共通に使います。新しい型式を共有するときは、まず「この端末だけの追加」に書いてから下のボタンを押してください。共有設定と合わせた settings.json の中身が下の欄に入ります。それをGitHubの settings.json にそのまま貼り付けて保存すると、全員の次回起動から使われます。</p>
- <div class="tools"><button class="btn" id="bShare" type="button">settings.json の中身を作る</button><a class="btn" href="https://github.com/TEL009/seido-kirokusho/edit/main/settings.json" target="_blank" rel="noopener">GitHubで settings.json を開く</a></div></details>
+ <p class="note">型式の設定（踏板・小数の桁・測定ポイント）の確認と共有設定の更新は、上の「型式設定」タブで行います。</p>
  <input type="file" id="fXlsx" accept=".xlsx,.xlsm,.json" hidden>
  <p class="note">入力内容はこのブラウザに自動保存されます。別の端末へ移すときはJSONをコピーして、移した先で貼り付けてください。Excelは「入力シート」という名前のシートを読みます。</p>
  <textarea id="jsonBox" placeholder="ここにJSONが表示されます／貼り付けます" aria-label="JSON"></textarea>
@@ -448,11 +440,9 @@ document.addEventListener('click',e=>{
  const o=e.target.closest('.opt[data-grp]');if(o){const on=o.getAttribute('aria-pressed')!=='true';o.dataset.grp.split(',').forEach(c=>S.v[c]=false);S.v[o.dataset.c]=on;paint();commit();return}
  const go=e.target.closest('[data-go]');if(go){const el=$('c_'+go.dataset.go);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}});
 // JSONに入っている設定（様式・踏板の長さ・この端末の型式設定）も戻す
-const applyExtra=o=>{if(!o||typeof o!=='object')return;for(const k of ['sys','tpl','hl','len','pl','pts'])if(o[k]!=null)S[k]=o[k];$('plBox').value=S.pl??'';$('ptsBox').value=S.pts??'';refreshMsgs();commit();paintTpl()};
+const applyExtra=o=>{if(!o||typeof o!=='object')return;for(const k of ['sys','tpl','hl','len','pl','pts'])if(o[k]!=null)S[k]=o[k];onShared();refreshMsgs();commit();paintTpl()};
 const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl,sys:S.sys,pts:S.pts,pl:S.pl,len:S.len};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
 $('bCopy').onclick=async()=>{const j=JSON.stringify({app:'ud-seido-kirokusho',ver:2,cells:S.v,eq:S.eq,sys:S.sys,tpl:S.tpl,hl:S.hl,len:S.len,pl:S.pl,pts:S.pts});$('jsonBox').value=j;try{await navigator.clipboard.writeText(j);toast('JSONをコピーしました')}catch(e){$('jsonBox').select();toast('下の欄を選択しました。手動でコピーしてください')}};
-$('bShare').onclick=async()=>{const d=new Date();const o={app:'ud-seido-kirokusho-settings',updated:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,pl:mergeLines(SHARED.pl??PL_DEF,S.pl),pts:mergeLines(SHARED.pts??PTS_DEF,S.pts)};
- const j=JSON.stringify(o,null,1);$('jsonBox').value=j;try{await navigator.clipboard.writeText(j);toast('settings.json の中身をコピーしました')}catch(e){$('jsonBox').select();toast('下の欄に作りました。コピーしてください')}};
 $('bJson').onclick=()=>{try{const o=JSON.parse($('jsonBox').value);setAll(o.cells||o.v||o,o.eq);applyExtra(o);toast('JSONを読み込みました')}catch(e){toast('JSONを読み取れませんでした')}};
 $('bClear').onclick=()=>ask('入力内容をすべて消します。よろしいですか？',()=>{setAll({});toast('空にしました')});
 $('bInit').onclick=()=>ask('UD浜松 2026/9/13 の値に戻します。今の入力は消えます。',()=>{const v={...INIT};if(!('U115' in v)&&typeof v.U1154==='boolean')v.U115=v.U1154;setAll(v);toast('元の値に戻しました')});
@@ -506,22 +496,23 @@ document.addEventListener('input',()=>paintTpl());
 const ptCount=()=>{let k=0;for(let r=38;r<=43;r++){if(String(g('E'+r)).trim()==='')break;k++}return k};
 const maxRows=()=>{const k=ptCount();return k>=2?[37+k,43+k]:[]};
 /* ---------- 共有設定（型式の設定。管理者がGitHubの settings.json を更新） ---------- */
-let SHARED={pl:null,pts:null,date:'',src:''};
+let SHARED={pl:null,pts:null,date:'',src:'',label:''};
+// 管理者が編集中の共有設定（GitHubへ反映するまでの下書き。この端末ではこれで動く）
+const DRAFT_KEY='ud-seido-kirokusho-draft';let DRAFT={pl:null,pts:null};try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(d)DRAFT={pl:d.pl??null,pts:d.pts??null}}catch(e){}
+let onShared=()=>{};
 const SET_KEY='ud-seido-kirokusho-settings';
 const SET_URLS=['settings.json','https://tel009.github.io/seido-kirokusho/settings.json'];
 // 同じ型式は共有設定を優先（後に書いた行が勝つ）
-const plText=()=>`${S.pl??''}\n${SHARED.pl??PL_DEF}`;
-const ptsText=()=>`${S.pts??''}\n${SHARED.pts??PTS_DEF}`;
+const plText=()=>`${S.pl??''}\n${DRAFT.pl??SHARED.pl??PL_DEF}`;
+const ptsText=()=>`${S.pts??''}\n${DRAFT.pts??SHARED.pts??PTS_DEF}`;
 function useShared(o,src){if(!o||typeof o!=='object')return;SHARED={pl:typeof o.pl==='string'?o.pl:null,pts:typeof o.pts==='string'?o.pts:null,date:String(o.updated||''),src};paintShared()}
-function paintShared(){$('plShared').textContent=SHARED.pl??PL_DEF;$('ptsShared').textContent=SHARED.pts??PTS_DEF;
- const t=SHARED.src==='net'?`${SHARED.date} 更新（最新を読み込みました）`:SHARED.src==='cache'?`${SHARED.date} 更新（前回読み込んだもの。最新は読めませんでした）`:'内蔵の初期値（共有設定を読めませんでした）';document.querySelectorAll('.shSt').forEach(e=>e.textContent=t)}
+function paintShared(){
+ const t=SHARED.src==='net'?`${SHARED.date} 更新（最新を読み込みました）`:SHARED.src==='cache'?`${SHARED.date} 更新（前回読み込んだもの。最新は読めませんでした）`:'内蔵の初期値（共有設定を読めませんでした）';SHARED.label=t;onShared()}
 function refreshMsgs(){{const k=normM(g('D7'));const u=plMap()[k];const ln=lenMap()[k];$('plMsg').textContent=u?`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}${ln?'・'+ln+'mm':''}）`:''}
  {const k=normM(g('F7'));const v=ptsMap()[k];$('ptsMsg').textContent=v?`（${g('F7')}：${v.join('・')}）`:''}}
 async function loadShared(){try{const c=JSON.parse(localStorage.getItem(SET_KEY)||'null');if(c)useShared(c,'cache')}catch(e){}if(!SHARED.src)paintShared();
  for(const u of SET_URLS){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const o=await r.json();if(!o||o.app!=='ud-seido-kirokusho-settings')continue;
   useShared(o,'net');try{localStorage.setItem(SET_KEY,JSON.stringify(o))}catch(e){}refreshMsgs();commit();return}catch(e){}}}
-// 管理者用：共有設定に「この端末の追加」を合わせた settings.json を作る
-const mergeLines=(base,add)=>{const out=[],idx=new Map();for(const l of [...String(base).split('\n'),...String(add||'').split('\n')]){const t=l.trim();if(!t)continue;const i=t.search(/[:：]/);const k=i<0?t:normM(t.slice(0,i));if(idx.has(k))out[idx.get(k)]=t;else{idx.set(k,out.length);out.push(t)}}return out.join('\n')};
 const PTS_DEF='IM-2538: 0,40,720,1200\nIM-2588: 0,40,600,1000\nIM-2592: 0,40,600,1000\nIM-2589: 0,40,600,1000,1800,3000\nIM-2599: 0,40,600,1000,1800,3000\nIM-2593: 0,40,600,1000,1800,3000';
 const normM=x=>z2h(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const ptsMap=()=>{const m={};ptsText().split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i));const v=z2h(l.slice(i+1)).split(/[,、\s]+/).map(x=>x.trim()).filter(x=>x!==''&&!isNaN(+x));if(k&&v.length)m[k]=v});return m};
@@ -898,16 +889,78 @@ window.__report=async()=>{await ReportModel.load();const lay=curLay();const calc
  for(const nm of [...PRINT_SHEETS,'Ｈ兼手(記入用)','Ｈ兼走自 (記入用)','Ｈ兼す自 (記入用)','総合リンク']){const sh=calc.B.sheets[nm];const o={};for(const [k,c] of sh.cells){if(!(c.v&&typeof c.v==='object'&&c.v.f))continue;const a=ReportCalc.colName(k%1024)+Math.floor(k/1024);o[a]={v:calc.value(nm,a),t:calc.display(nm,a)}}out[nm]=o}
  return {lay,out}};
 
+/* ---------- 型式設定（機器ごとの細かい設定を表で管理） ---------- */
+const Models=(()=>{const box=$('models');let admin=false;
+ // 1行の文字 ⇔ 表の1行
+ const splitLine=l=>{const t=l.trim();const i=t.search(/[:：]/);return i<0?null:{model:t.slice(0,i).trim(),rest:z2h(t.slice(i+1)).trim()}};
+ const parsePl=txt=>{const out=[],idx=new Map();for(const l of String(txt||'').split('\n')){const p=splitLine(l);if(!p||!p.model)continue;const r=p.rest;
+   const row={model:p.model,type:/連結/.test(r)?'連結':/分離/.test(r)?'分離':'',len:(r.match(/(?:^|[^\d.])(\d{3,4})\s*(?:mm|㎜)?(?![\d.])/)||[])[1]||'',dp:(r.match(/0\.0+/)||[''])[0]};
+   const k=normM(p.model);if(idx.has(k))out[idx.get(k)]=row;else{idx.set(k,out.length);out.push(row)}}return out};
+ const parsePts=txt=>{const out=[],idx=new Map();for(const l of String(txt||'').split('\n')){const p=splitLine(l);if(!p||!p.model)continue;
+   const row={model:p.model,pts:p.rest.split(/[,、\s]+/).map(x=>x.trim()).filter(x=>x!==''&&!isNaN(+x))};const k=normM(p.model);if(idx.has(k))out[idx.get(k)]=row;else{idx.set(k,out.length);out.push(row)}}return out};
+ const plLine=r=>`${r.model}: ${[r.type,r.len,r.dp].filter(Boolean).join(' ')}`.trim();
+ const ptsLine=r=>`${r.model}: ${r.pts.filter(x=>x!=='').join(',')}`;
+ const sharedPl=()=>DRAFT.pl??SHARED.pl??PL_DEF,sharedPts=()=>DRAFT.pts??SHARED.pts??PTS_DEF;
+ const saveDraft=()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(DRAFT))}catch(e){}};
+ // 表の中身を文字に戻して保存
+ const write=(kind,scope,rows)=>{const txt=rows.filter(r=>r.model.trim()).map(kind==='pl'?plLine:ptsLine).join('\n');
+  if(scope==='local'){S[kind]=txt;save()}else{DRAFT[kind]=txt;saveDraft()}refreshMsgs();commit()};
+ const opt=(v,list)=>list.map(([x,t])=>`<option value="${x}"${x===v?' selected':''}>${t}</option>`).join('');
+ const plRow=(r,i,scope,edit)=>edit?`<tr data-i="${i}"><td><input class="t" data-k="model" value="${esc(r.model)}" aria-label="型式"></td>
+   <td><select data-k="type" aria-label="踏板の型">${opt(r.type,[['','（未設定）'],['連結','左右連結型'],['分離','左右分離型']])}</select></td>
+   <td><input class="n" data-k="len" inputmode="numeric" value="${esc(r.len)}" aria-label="踏板の長さ"></td>
+   <td><select data-k="dp" aria-label="一般機の小数の桁">${opt(r.dp,[['','既定（0.0）'],['0.0','0.0'],['0.00','0.00']])}</select></td>
+   <td><button type="button" class="btn sm" data-del="${i}" aria-label="${esc(r.model)}を消す">消す</button></td></tr>`
+  :`<tr><td class="l">${esc(r.model)}</td><td>${r.type?(r.type==='連結'?'左右連結型':'左右分離型'):'－'}</td><td>${r.len||'－'}</td><td>${r.dp||'既定'}</td><td></td></tr>`;
+ const ptsRow=(r,i,scope,edit)=>edit?`<tr data-i="${i}"><td><input class="t" data-k="model" value="${esc(r.model)}" aria-label="型式"></td>
+   ${[0,1,2,3,4,5].map(j=>`<td><input class="n" data-k="p${j}" inputmode="numeric" value="${esc(r.pts[j]??'')}" aria-label="測定点${j+1}"></td>`).join('')}
+   <td><button type="button" class="btn sm" data-del="${i}" aria-label="${esc(r.model)}を消す">消す</button></td></tr>`
+  :`<tr><td class="l">${esc(r.model)}</td>${[0,1,2,3,4,5].map(j=>`<td>${esc(r.pts[j]??'')}</td>`).join('')}<td></td></tr>`;
+ const HEAD={pl:'<tr><th>型式</th><th>踏板の型</th><th>踏板の長さ(mm)</th><th>一般機の小数の桁</th><th></th></tr>',
+  pts:'<tr><th>型式</th><th>測定点1</th><th>測定点2</th><th>測定点3</th><th>測定点4</th><th>測定点5</th><th>測定点6</th><th></th></tr>'};
+ const table=(kind,scope)=>{const edit=scope==='local'||admin;const rows=kind==='pl'?parsePl(scope==='local'?S.pl:sharedPl()):parsePts(scope==='local'?S.pts:sharedPts());
+  const body=rows.map((r,i)=>(kind==='pl'?plRow:ptsRow)(r,i,scope,edit)).join('')||`<tr><td colspan="8" class="none">（まだありません）</td></tr>`;
+  return `<div class="scroll"><table class="mdt" data-kind="${kind}" data-scope="${scope}"><thead>${HEAD[kind]}</thead><tbody>${body}</tbody></table></div>${edit?`<button type="button" class="btn" data-add="${kind}|${scope}">＋ 型式を追加</button>`:''}`};
+ const status=()=>DRAFT.pl!=null||DRAFT.pts!=null?'編集中の共有設定（まだGitHubに反映していません。この端末では反映済みとして動きます）':(SHARED.label||'');
+ function render(){if(box.hidden)return;
+  const sec=(title,kind,note)=>`<section class="card"><h2>${title}</h2><p class="note">${note}</p>
+   <h3>共有設定（全員共通）<span class="mdst">${esc(status())}</span></h3>${table(kind,'shared')}
+   <h3>この端末だけの追加</h3><p class="note">共有設定にまだない型式を、その場で使うときに追加します。同じ型式が共有設定にあれば共有設定が優先されます。</p>${table(kind,'local')}</section>`;
+  box.innerHTML=`<div class="mdwrap">
+  ${sec('サイドスリップテスタ','pl','型式欄（サイドスリップのA列）に入れた型式に合わせて、踏板の型・長さを自動で選びます。「一般機の小数の桁」は一般機で印刷するときの指示精度の桁です（多機能メーターは常に0.00、ABSユニットは常に0.0）。')}
+  ${sec('ブレーキテスタ','pts','型式欄（ブレーキのB列）に入れた型式に合わせて、測定ポイントを自動で入れます。最後の測定点が最大荷重になります。')}
+  <section class="card"><h2>管理者</h2><p class="note">共有設定を書き換えるときに使います。「共有設定を編集する」を押すと上の共有設定の表が書き換えられるようになり、この端末ではすぐに新しい設定で動きます。終わったら「settings.json の中身を作る」を押し、GitHubの settings.json に貼り付けて保存してください。全員、次にツールを開いたときから新しい設定になります。</p>
+  <div class="tools">${admin?`<button class="btn pri" type="button" id="mdShare">settings.json の中身を作る</button><a class="btn" href="https://github.com/TEL009/seido-kirokusho/edit/main/settings.json" target="_blank" rel="noopener">GitHubで settings.json を開く</a><button class="btn" type="button" id="mdEnd">編集を終える</button><button class="btn" type="button" id="mdDiscard">編集を取り消す</button>`:`<button class="btn" type="button" id="mdAdmin">共有設定を編集する</button>`}</div>
+  <textarea id="mdOut" hidden aria-label="settings.json の中身" spellcheck="false"></textarea></section></div>`}
+ // 表の入力
+ const rowsOf=(kind,scope)=>kind==='pl'?parsePl(scope==='local'?S.pl:sharedPl()):parsePts(scope==='local'?S.pts:sharedPts());
+ const readTable=t=>{const kind=t.dataset.kind;return [...t.querySelectorAll('tbody tr[data-i]')].map(tr=>{const v=k=>{const e=tr.querySelector(`[data-k="${k}"]`);return e?e.value:''};
+   return kind==='pl'?{model:v('model').trim(),type:v('type'),len:z2h(v('len')).replace(/[^\d]/g,''),dp:v('dp')}:{model:v('model').trim(),pts:[0,1,2,3,4,5].map(j=>z2h(v('p'+j)).replace(/[^\d.]/g,''))}})};
+ box.addEventListener('change',e=>{const t=e.target.closest('table.mdt');if(!t)return;e.stopPropagation();write(t.dataset.kind,t.dataset.scope,readTable(t))},true);
+ box.addEventListener('input',e=>{if(e.target.closest('table.mdt'))e.stopPropagation()},true);
+ box.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){const [kind,scope]=a.dataset.add.split('|');const t=box.querySelector(`table[data-kind="${kind}"][data-scope="${scope}"]`);const rows=readTable(t);
+   rows.push(kind==='pl'?{model:'',type:'',len:'',dp:''}:{model:'',pts:[]});const tb=t.querySelector('tbody');tb.innerHTML=rows.map((r,i)=>(kind==='pl'?plRow:ptsRow)(r,i,scope,true)).join('');tb.querySelector('tr:last-child input')?.focus();return}
+  const d=e.target.closest('[data-del]');if(d){const t=d.closest('table.mdt');const rows=readTable(t);const r=rows[+d.dataset.del];ask(`${r.model||'この行'} を消します。よろしいですか？`,()=>{rows.splice(+d.dataset.del,1);write(t.dataset.kind,t.dataset.scope,rows);render()});return}
+  if(e.target.id==='mdAdmin'){admin=true;render();return}
+  if(e.target.id==='mdEnd'){admin=false;render();toast('編集を終えました（この端末では編集した共有設定で動きます）');return}
+  if(e.target.id==='mdDiscard'){ask('編集した共有設定を取り消して、GitHubの共有設定に戻します。',()=>{DRAFT={pl:null,pts:null};saveDraft();admin=false;refreshMsgs();commit();render();toast('取り消しました')});return}
+  if(e.target.id==='mdShare'){const d=new Date();const o={app:'ud-seido-kirokusho-settings',updated:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,pl:sharedPl(),pts:sharedPts()};
+   const j=JSON.stringify(o,null,1);const out=$('mdOut');out.hidden=false;out.value=j;navigator.clipboard?.writeText(j).then(()=>toast('settings.json の中身をコピーしました'),()=>{out.select();toast('下の欄に作りました。コピーしてください')})}});
+ // 画面の切り替え
+ const show=on=>{box.hidden=!on;if(on){render();window.scrollTo(0,0)}};
+ return {show,render,shown:()=>!box.hidden}})();
+onShared=()=>{if(Models.shown())Models.render()};
+{const setTabs=v=>{for(const [id,k] of [['tabIn','in'],['tabRv','rv'],['tabMd','md']])$(id).setAttribute('aria-selected',String(v===k))};
+ $('tabIn').onclick=async()=>{Models.show(false);await Review.show(false);setTabs('in')};
+ $('tabRv').onclick=async()=>{Models.show(false);await Review.show(true);setTabs('rv')};
+ $('tabMd').onclick=async()=>{await Review.show(false);$('main').hidden=true;$('nav').hidden=true;Models.show(true);setTabs('md')}}
+
 if(!Object.keys(INIT).length)$('bInit').hidden=true;
 /* ---------- 起動 ---------- */
 const start=d=>{load();if(d&&d.v){S=d;if(!S.eq)S.eq=inferEq(S.v)}paint();applyEq();
- $('ptsBox').value=S.pts??'';$('ptsBox').addEventListener('input',e=>{e.stopPropagation();S.pts=$('ptsBox').value;save()},true);
  $('c_F7').addEventListener('change',()=>{applyPts(true)});
- $('plBox').value=S.pl??'';$('plBox').addEventListener('input',e=>{e.stopPropagation();S.pl=$('plBox').value;save()},true);
  $('c_D7').addEventListener('change',()=>{applyPl(true)});{const li=$('lenIn');li.value=curLen();li.addEventListener('input',e=>{e.stopPropagation();const h=z2h(li.value).replace(/[^\d]/g,'');if(h!==li.value)li.value=h;S.len=h?+h:null;commit()},true);li.addEventListener('change',()=>{li.value=curLen();paintLen()})}$('bPl').onclick=()=>{if(applyPl(true))toast('踏板の型を選びました');else toast('この型式は登録されていません')};
- $('bPlDef').onclick=()=>{S.pl='';$('plBox').value='';save();refreshMsgs();toast('この端末の追加を消しました')};
  {const k=normM(g('D7'));const u=plMap()[k];const ln=lenMap()[k];$('plMsg').textContent=u?`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}${ln?'・'+ln+'mm':''}）`:''}$('bPts').onclick=()=>{if(applyPts(true))toast('測定ポイントを入れました');else toast('この型式は登録されていません')};
- $('bPtsDef').onclick=()=>{S.pts='';$('ptsBox').value='';save();refreshMsgs();toast('この端末の追加を消しました')};
  {const k=normM(g('F7'));const v=ptsMap()[k];$('ptsMsg').textContent=v?`（${g('F7')}：${v.join('・')}）`:''}
  evaluate();syncName();paintTpl();loadShared()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
