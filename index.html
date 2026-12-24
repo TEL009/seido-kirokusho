@@ -42,7 +42,7 @@ nav.links a:hover{background:#34373c}
  <div class="bar">
   <h1>自動車検査用機械器具改造等精度記録書<small id="subt">入力フォーム</small></h1>
   <div class="tabs" role="tablist" aria-label="画面の切り替え"><button type="button" role="tab" id="tabIn" aria-selected="true">入力</button><button type="button" role="tab" id="tabRv" aria-selected="false">レビュー（帳票確認）</button></div>
-  <div class="gauge"><a class="ver" id="ver" href="#data" title="更新履歴">v2.0.1</a><span class="pill" id="ngPill">判定外 <b id="ngN">0</b></span><span class="pill">未入力 <b id="blankN">0</b></span></div>
+  <div class="gauge"><a class="ver" id="ver" href="#data" title="更新履歴">v2.0.2</a><span class="pill" id="ngPill">判定外 <b id="ngN">0</b></span><span class="pill">未入力 <b id="blankN">0</b></span></div>
  </div>
  <nav class="links" id="nav"></nav>
 </header>
@@ -290,7 +290,7 @@ const secOP=card('op','オパシメータ',
  <h3>外観・作動</h3><div class="grid2"><label class="f">採取管${sel('E121')}</label><label class="f">導管${sel('E122')}</label><label class="f">検出部のファン及び排気${sel('H121')}</label></div>`);
 
 /* ---------- データ ---------- */
-const HIST=[["2.0.1","2026-12-24","帳票の罫線の欠けを修正（隣のセル側に付いている罫線、所有者・機器欄の外枠）"],["2.0.0","2026-12-24","帳票（印刷シート全8様式）をブラウザで直接組み立てる方式に変更。上部の「レビュー（帳票確認）」で拡大・ページ移動・判定外／未入力の強調表示ができ、「PDF印刷（A4）」で罫線がくっきりしたPDFを保存できる（横・縦のページが混在しても原本どおり）。埋め込みの原本Excel・画像式PDF・Excel出力・雛形の読み込みは廃止して軽量化。Ｈ兼手の光度500・700・1000の行が1行上の入力を参照していた原本の誤りを修正。踏板の長さを起動時の表示にも反映"],["1.9.0","2026-12-24","サイドスリップ：踏板の長さの記入欄を追加。型式設定から自動選択、印刷の《踏板の長さ○○mm型》とアナログ指示計の判定基準に反映"],["1.8.1","2026-12-24","B・S：速度計の欄に単位が出ていたのを修正、原本の「レ」の図形を削除し測定荷重欄の単位も☑／□表示に"],["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
+const HIST=[["2.0.2","2026-12-24","Ｈ兼走自の機器欄の左端の線が欠けていたのを修正。iPhoneで☑が絵文字で表示されないように"],["2.0.1","2026-12-24","帳票の罫線の欠けを修正（隣のセル側に付いている罫線、所有者・機器欄の外枠）"],["2.0.0","2026-12-24","帳票（印刷シート全8様式）をブラウザで直接組み立てる方式に変更。上部の「レビュー（帳票確認）」で拡大・ページ移動・判定外／未入力の強調表示ができ、「PDF印刷（A4）」で罫線がくっきりしたPDFを保存できる（横・縦のページが混在しても原本どおり）。埋め込みの原本Excel・画像式PDF・Excel出力・雛形の読み込みは廃止して軽量化。Ｈ兼手の光度500・700・1000の行が1行上の入力を参照していた原本の誤りを修正。踏板の長さを起動時の表示にも反映"],["1.9.0","2026-12-24","サイドスリップ：踏板の長さの記入欄を追加。型式設定から自動選択、印刷の《踏板の長さ○○mm型》とアナログ指示計の判定基準に反映"],["1.8.1","2026-12-24","B・S：速度計の欄に単位が出ていたのを修正、原本の「レ」の図形を削除し測定荷重欄の単位も☑／□表示に"],["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
 const secData=card('data','保存・読み込み',`
  <div class="tools">
   <button class="btn pri" id="bXlsx" type="button">Excelの入力シートを読み込む</button>
@@ -715,7 +715,8 @@ const ReportViews=(()=>{
  const FAM=s=>s?"'Noto Serif JP','Noto Serif CJK JP','Yu Mincho','YuMincho','MS Mincho',serif":"'Noto Sans JP','Noto Sans CJK JP','Yu Gothic','YuGothic','MS Gothic',sans-serif";
  const LAB=[['U25','デジタル指示計'],['U26','アナログ指示計'],['U27','左右踏板連結型'],['U28','左右踏板分離型'],['U114','H7.7以降の技術上の基準に適合したもの'],['U115','H7.6以前の技術上の基準に適合したもの']];
  const UNITS=[['U45','N'],['U46','daN'],['U47','hN'],['U48','kg']];
- const mk=f=>S.v[f]===true?'☑':'□';
+ // iPhoneで絵文字にならないよう文字表示を指定
+ const mk=f=>(S.v[f]===true?'☑':'□')+'\uFE0E';
  const GEN={'A・H':[2,69,'X'],'B・S':[2,69,'T'],'Ｈ兼手':[1,null,'AJ'],'Ｈ兼す自':[2,141,'BK'],'CO・HC':[1,68,'CL'],'DS・P':[2,82,'CM']};
  const X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const r2=x=>Math.round(x*100)/100;
@@ -812,7 +813,7 @@ const ReportViews=(()=>{
  function page(calc,p,idx,total,opt){const sh=calc.B.sheets[p.name];const pg=p.pg;const [ml,mr,mt,mb,mh,mf]=pg.m;
   const ox=ml*72+(pg.hc?((p.PW-(ml+mr)*72)-p.areaW*p.s)/2:0),oy=Math.max(mt*72,pg.H?mh*72+12:0);
   const hf=(t,top)=>{const o=hfParse(t,idx.inSheet,idx.sheetTotal);return ['L','C','R'].map(k=>o[k]?`<div class="rhf" style="${top?`top:${mh*72}pt`:`bottom:${mf*72}pt`};${k==='L'?`left:${ml*72}pt`:k==='R'?`right:${mr*72}pt`:'left:0;right:0;text-align:center'}">${X(o[k])}</div>`:'').join('')};
-  return `<section class="rp-page ${p.land?'land':'port'}" data-sheet="${X(p.name)}" data-no="${idx.n}"><div class="rp-area" style="left:${r2(ox)}pt;top:${r2(oy)}pt;width:${r2(p.areaW*p.s+2)}pt;height:${r2((sh.Y(p.q[2]+1)-sh.Y(p.q[0]))*p.s+2)}pt"><div style="transform:scale(${p.s});transform-origin:0 0">${range(calc,sh,p.q,opt)}</div></div>${hf(pg.H,true)}${hf(pg.F,false)}</section>`}
+  return `<section class="rp-page ${p.land?'land':'port'}" data-sheet="${X(p.name)}" data-no="${idx.n}"><div class="rp-area" style="left:${r2(ox-4)}pt;top:${r2(oy-4)}pt;width:${r2(p.areaW*p.s+8)}pt;height:${r2((sh.Y(p.q[2]+1)-sh.Y(p.q[0]))*p.s+8)}pt"><div style="transform:translate(4pt,4pt) scale(${p.s});transform-origin:0 0">${range(calc,sh,p.q,opt)}</div></div>${hf(pg.H,true)}${hf(pg.F,false)}</section>`}
 
  // 全ページ
  function build(opt){const lay=curLay();const calc=ReportCalc.session(lay);const plan=sheetPlan();const list=[];
