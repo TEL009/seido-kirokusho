@@ -28,6 +28,7 @@ header.top{position:sticky;top:0;z-index:5;background:#111;color:#f2f2f2}
 .bar h1 small{display:block;font-size:13px;font-weight:400;color:#b8bcc2}
 .gauge{display:flex;align-items:center;gap:8px;font-size:14px}
 .gauge b{font:600 26px/1 Geist,sans-serif;font-variant-numeric:tabular-nums}
+.gauge .ver{color:#b8bcc2;font:500 13px Geist,sans-serif;text-decoration:none;padding:4px 8px;border:1px solid #3a3d42;border-radius:99px}
 .gauge .pill{padding:4px 10px;border-radius:99px;background:#2a2c30}
 .gauge .pill.bad{background:var(--acc);color:#111}
 nav.links{max-width:1240px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px 10px}
@@ -37,7 +38,7 @@ nav.links a:hover{background:#34373c}
 <header class="top">
  <div class="bar">
   <h1>自動車検査用機械器具改造等精度記録書<small id="subt">入力フォーム</small></h1>
-  <div class="gauge"><span class="pill" id="ngPill">判定外 <b id="ngN">0</b></span><span class="pill">未入力 <b id="blankN">0</b></span></div>
+  <div class="gauge"><a class="ver" id="ver" href="#data" title="更新履歴">v1.6.1</a><span class="pill" id="ngPill">判定外 <b id="ngN">0</b></span><span class="pill">未入力 <b id="blankN">0</b></span></div>
  </div>
  <nav class="links" id="nav"></nav>
 </header>
@@ -82,6 +83,7 @@ input[readonly]{background:transparent;border-style:dashed}
 .pts{margin-top:12px}.pts summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px}.pts summary span{font-weight:400;font-size:13px;color:var(--mut)}
 .pts textarea{min-height:110px;font-size:14px}
 input:disabled{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px);border-style:dashed;color:transparent}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:14px}.hist span{color:var(--mut);font-size:13px}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 </style>
 <main id="main">
@@ -233,6 +235,7 @@ const secOP=card('op','オパシメータ',
  <h3>外観・作動</h3><div class="grid2"><label class="f">採取管${sel('E121')}</label><label class="f">導管${sel('E122')}</label><label class="f">検出部のファン及び排気${sel('H121')}</label></div>`);
 
 /* ---------- データ ---------- */
+const HIST=[["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
 const secData=card('data','保存・読み込み',`
  <div class="tools">
   <button class="btn pri" id="bXlsx" type="button">Excelの入力シートを読み込む</button>
@@ -243,7 +246,9 @@ const secData=card('data','保存・読み込み',`
  </div>
  <input type="file" id="fXlsx" accept=".xlsx,.xlsm,.json" hidden>
  <p class="note">入力内容はこのブラウザに自動保存されます。別の端末へ移すときはJSONをコピーして、移した先で貼り付けてください。Excelは「入力シート」という名前のシートを読みます。</p>
- <textarea id="jsonBox" placeholder="ここにJSONが表示されます／貼り付けます" aria-label="JSON"></textarea>`);
+ <textarea id="jsonBox" placeholder="ここにJSONが表示されます／貼り付けます" aria-label="JSON"></textarea>
+ <details class="pts" open><summary>更新履歴<span>いまのバージョン v${HIST[0][0]}（${HIST[0][1]}）</span></summary>
+ <ul class="hist">${HIST.map(([v,d,t])=>`<li><b>v${v}</b> <span>${d}</span><br>${t}</li>`).join('')}</ul></details>`);
 
 const SECS=[['basic','基本情報'],['ss','サイドスリップ'],['brk','ブレーキ'],['spd','速度計'],['hl','前照灯'],['co','CO・HC'],['op','オパシメータ'],['data','保存']];
 $('main').insertAdjacentHTML('beforeend',secBasic+secSS+secBrk+secSpd+secHL+secCO+secOP+secData);
@@ -279,6 +284,7 @@ addPicker('c_E4','date');EQ.forEach(([,c])=>{addPicker('c_'+c+'10','month');addP
 document.addEventListener('compositionend',e=>{if(e.target.classList?.contains('n'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 document.addEventListener('change',e=>{if(e.target.classList?.contains('n')){const h=toHalfNum(e.target.value);if(h!==e.target.value){e.target.value=h;e.target.dispatchEvent(new Event('input',{bubbles:true}))}}});
 
+$('ver').textContent='v'+HIST[0][0];document.title='精度記録書 入力フォーム';
 $('nav').innerHTML=[['sum','概要'],...SECS].map(([i,t])=>`<a href="#${i}">${t}</a>`).join('');
 
 /* ---------- 値 ---------- */
