@@ -95,7 +95,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
   <div class="opts" role="group" id="tplRow"><span>② 様式</span><button type="button" class="opt" data-tpl="abs" aria-pressed="true">ABSユニット<small>1ページ</small></button><button type="button" class="opt" data-tpl="multi" aria-pressed="false">多機能メーター<small>2ページ（本体指示部・表示モニター）</small></button></div>
   <div class="opts" role="group"><span>前照灯試験機</span><button type="button" class="opt" data-hl="auto" aria-pressed="true">自動式</button><button type="button" class="opt" data-hl="manual" aria-pressed="false">手動式</button></div>
   <div class="xp"><label class="f"><span>ファイル名 <span class="fauto" id="fAuto">自動</span><button type="button" class="lnk" id="bFauto" hidden>自動に戻す</button></span><input id="fname" class="t" aria-label="出力ファイル名"></label>
-  <button class="btn pri" id="bPdf" type="button">PDFを作成</button><button class="btn" id="bOut" type="button">Excelを作成</button></div>
+  <button class="btn" id="bPrev" type="button">プレビュー</button><button class="btn pri" id="bPdf" type="button">PDFを作成</button><button class="btn" id="bOut" type="button">Excelを作成</button></div>
   <p class="note"><span id="tplNote"></span>　<button type="button" class="lnk" id="bTplReset">原本に戻す</button><br>表示する印刷シート：<b id="shList"></b>（改造対象機器に合わせて表示）。PDFは印刷シートと同じ様式をブラウザで描いて作ります（Excel不要）。Excelは入力シートの値だけを書き換え、開いたときに再計算されます。</p>
  </section>
 </main>
@@ -113,9 +113,16 @@ textarea{width:100%;min-height:120px;font-size:13px;font-family:ui-monospace,mon
 .okmsg{padding:12px;border-radius:10px;background:var(--inp);color:var(--ok);font-weight:600}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:420px}
 dialog::backdrop{background:#0008}
+.pv{position:fixed;inset:0;z-index:20;background:#2b2d31;display:flex;flex-direction:column}
+.pvbar{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#111;color:#eee;flex-wrap:wrap}.pvbar b{font-size:16px;flex:1 1 auto}.pvbar span{font-size:13px;color:#b8bcc2}
+.pvbar .btn:not(.pri){background:#2a2c30;color:#eee;border-color:#444}
+.pvbody{overflow:auto;flex:1;padding:16px;display:grid;gap:16px;justify-items:center}
+.pvbody figure{margin:0;display:grid;gap:4px;justify-items:center}.pvbody img{background:#fff;box-shadow:0 2px 10px #0008;max-width:min(100%,1100px);height:auto}
+.pvbody figcaption{color:#ccc;font-size:13px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 </style>
+<div id="pv" class="pv" hidden><div class="pvbar"><b id="pvTitle">プレビュー</b><span id="pvInfo"></span><button class="btn" type="button" id="pvRe">更新</button><button class="btn pri" type="button" id="pvClose">閉じる</button></div><div class="pvbody" id="pvBody"></div></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="tools"><button class="btn pri" id="dlgOk">実行</button><button class="btn" id="dlgNo">やめる</button></div></dialog>
 <div class="toast" id="toast"></div>
 
@@ -235,7 +242,7 @@ const secOP=card('op','オパシメータ',
  <h3>外観・作動</h3><div class="grid2"><label class="f">採取管${sel('E121')}</label><label class="f">導管${sel('E122')}</label><label class="f">検出部のファン及び排気${sel('H121')}</label></div>`);
 
 /* ---------- データ ---------- */
-const HIST=[["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
+const HIST=[["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
 const secData=card('data','保存・読み込み',`
  <div class="tools">
   <button class="btn pri" id="bXlsx" type="button">Excelの入力シートを読み込む</button>
@@ -516,22 +523,26 @@ async function buildXlsx(){
    const y=x.replace(/<f>([^<]*TEXT\([^<]*)<\/f>/g,(m,f)=>{const t=f.match(/TEXT\((?:ABS\()?入力シート!\$?([FG])\$?(\d+)/);if(!t||!rows.includes(+t[2]))return m;
     return `<f>TEXT(入力シート!${t[1]}${t[2]},"${ssDp()===2?"+0.00;-0.00;0.00":"+0.0;-0.0;0.0"}")</f>`});
    if(y!==x)zip.file(p2,y)}}
- // A・Hの踏板（連結・分離）のチェックボックスは小さすぎてレ点が出ないため、文字の「☑／□」に置き換える
- {const ap=await sheetPath(zip,wbx,rels,'A・H');const rp=ap&&ap.replace(/worksheets\/(sheet\d+\.xml)$/,'worksheets/_rels/$1.rels');
-  if(ap&&zip.file(rp)){let x=await zip.file(ap).async('string');const rx=await zip.file(rp).async('string');
-   const PL=lay==='multi'?['N26','N27']:['U27','U28'],FLD=['U27','U28'];const rmShape=new Set();let vmlPath=null;
+ // 印刷シートのチェックボックスは、印刷でレ点が出ないことがあるため、すべて文字の「☑／□」に置き換える
+ {const ssf=zip.file('xl/sharedStrings.xml');const SI=ssf?[...P.parseFromString(await ssf.async('string'),'application/xml').getElementsByTagName('si')].map(e=>[...e.getElementsByTagName('t')].filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')):[];
+  const mk=f=>S.v[f]===true?'☑':'□';const esc3=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const LAB=[['U25','デジタル指示計'],['U26','アナログ指示計'],['U27','左右踏板連結型'],['U28','左右踏板分離型'],['U114','H7.7以降の技術上の基準に適合したもの'],['U115','H7.6以前の技術上の基準に適合したもの']];
+  const UNITS=[['U45','N'],['U46','daN'],['U47','hN'],['U48','kg']];
+  for(const nm of ['A・H','B・S','Ｈ兼手','Ｈ兼走自','Ｈ兼す自','CO・HC','DS・OP','DS・P']){const ap=await sheetPath(zip,wbx,rels,nm);if(!ap)continue;const rp=ap.replace(/worksheets\/(sheet\d+\.xml)$/,'worksheets/_rels/$1.rels');if(!zip.file(rp))continue;
+   let x=await zip.file(ap).async('string');const rx=await zip.file(rp).async('string');const rm=new Set(),fields=new Set();let vmlPath=null;
    for(const m of rx.matchAll(/<Relationship [^>]*>/g)){const id=(m[0].match(/Id="([^"]+)"/)||[])[1],tg=(m[0].match(/Target="([^"]+)"/)||[])[1]||'';const full=tg.replace(/^\.\.\//,'xl/');
     if(/vmlDrawing/.test(tg))vmlPath=full;
-    if(/ctrlProp/.test(tg)&&zip.file(full)){const cp=await zip.file(full).async('string');const l=(cp.match(/fmlaLink="([^"]+)"/)||[])[1];const lc=l&&linkCell(l);
-     if(lc&&PL.includes(lc.c)){const re=new RegExp(`<mc:AlternateContent[^>]*><mc:Choice Requires="x14"><control shapeId="(\\d+)" r:id="${id}"[\\s\\S]*?</mc:AlternateContent>`);const mm=x.match(re);if(mm){rmShape.add(mm[1]);x=x.replace(mm[0],'')}}}}
-   if(rmShape.size){
-    if(vmlPath&&zip.file(vmlPath)){let v=await zip.file(vmlPath).async('string');for(const sid of rmShape)v=v.replace(new RegExp(`<v:shape id="_x0000_s${sid}"[\\s\\S]*?</v:shape>`),'');zip.file(vmlPath,v)}
-    x=x.replace(/<controls>\s*<\/controls>/,'');
-    const ssf=zip.file('xl/sharedStrings.xml');const SI=ssf?[...P.parseFromString(await ssf.async('string'),'application/xml').getElementsByTagName('si')].map(e=>[...e.getElementsByTagName('t')].filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')):[];
-    const on=[S.v[FLD[0]]===true,S.v[FLD[1]]===true];
-    x=x.replace(/<c r="([A-Z]+\d+)"([^>]*?)\s*t="s"([^>]*)><v>(\d+)<\/v><\/c>/g,(m,ref,a1,a2,i)=>{const t=SI[+i]||'';const k=/左右踏板連結型/.test(t)?0:/左右踏板分離型/.test(t)?1:-1;if(k<0)return m;
-     const txt=(on[k]?'☑':'□')+' '+t.trim();return `<c r="${ref}"${(a1+a2).replace(/\s+$/,'')} t="inlineStr"><is><t xml:space="preserve">${txt}</t></is></c>`});
-    zip.file(ap,x)}}}
+    if(/ctrlProp/.test(tg)&&zip.file(full)){const cp=await zip.file(full).async('string');if(!/CheckBox/.test(cp))continue;const l=(cp.match(/fmlaLink="([^"]+)"/)||[])[1];const lc=l&&linkCell(l);
+     if(lc&&lc.own&&lc.c in BMAP){const re=new RegExp(`<mc:AlternateContent[^>]*><mc:Choice Requires="x14"><control shapeId="(\\d+)" r:id="${id}"[\\s\\S]*?</mc:AlternateContent>`);const mm=x.match(re);if(mm){rm.add(mm[1]);fields.add(BMAP[lc.c]);x=x.replace(mm[0],'')}}}}
+   if(!rm.size)continue;
+   x=x.replace(/<mc:AlternateContent[^>]*><mc:Choice Requires="x14"><controls>\s*<\/controls><\/mc:Choice><\/mc:AlternateContent>/,'').replace(/<controls>\s*<\/controls>/,'');
+   if(vmlPath&&zip.file(vmlPath)){let v=await zip.file(vmlPath).async('string');for(const sid of rm)v=v.replace(new RegExp(`<v:shape id="_x0000_s${sid}"[\\s\\S]*?</v:shape>`),'');zip.file(vmlPath,v)}
+   const unitTxt=UNITS.map(([f,t])=>mk(f)+t).join(' ');
+   x=x.replace(/<c r="([A-Z]+\d+)"([^>]*?)\s*t="s"([^>]*)><v>(\d+)<\/v><\/c>/g,(m,ref,a1,a2,i)=>{let t=SI[+i]||'';let nt=t;
+    for(const [f,lab] of LAB)if(fields.has(f))nt=nt.split('\n').map(line=>line.trim().startsWith(lab)?mk(f)+line.trim():line).join('\n');
+    if(nm==='B・S'&&UNITS.some(([f])=>fields.has(f))&&/^(改造前誤差|改造後誤差)$/.test(t.trim()))nt=t.trim()+'　'+unitTxt;
+    if(nt===t)return m;return `<c r="${ref}"${(a1+a2).replace(/\s+$/,'')} t="inlineStr"><is><t xml:space="preserve">${esc3(nt)}</t></is></c>`});
+   zip.file(ap,x)}}
  // 使う機器の印刷シートだけ表示
  const plan=sheetPlan();const sheets=[...wbx.getElementsByTagName('sheet')];
  sheets.forEach(e=>{const nm=e.getAttribute('name');if(nm in plan){if(plan[nm])e.removeAttribute('state');else e.setAttribute('state','hidden')}});
@@ -837,10 +848,10 @@ async function render(buf,opt={}){
   const ox=p.mg.left*72+(p.info.hc?((p.PW-(p.mg.left+p.mg.right)*72)-p.areaW*p.s)/2:0),oy=Math.max(p.mg.top*72,p.H.L+p.H.C+p.H.R?p.mg.header*72+12:0);
   ctx.save();ctx.translate(ox,oy);ctx.scale(p.s,p.s);ctx.beginPath();ctx.rect(-2,-2,p.areaW+4,p.G.y(p.q.r2+1)-p.G.y(p.q.r1)+4);ctx.clip();
   drawRange(ctx,p.ws.workbook||null,EV,p.ws,p.info,p.G,p.q,0,0);drawShapes(ctx,wb,EV,p.ws,p.info,p.G,p.q,0,0,EX);ctx.restore();
-  const img=cv.toDataURL('image/jpeg',0.92);
+  const img=cv.toDataURL('image/jpeg',opt.images?0.85:0.92);if(opt.images){(doc=doc||[]).push({src:img,land:p.land,name:p.ws.name});await new Promise(r=>setTimeout(r,0));continue}
   if(!doc)doc=new jsPDF({unit:'pt',format:'a4',orientation:p.land?'landscape':'portrait',compress:true});else doc.addPage('a4',p.land?'landscape':'portrait');
   doc.addImage(img,'JPEG',0,0,p.PW,p.PH,undefined,'FAST');await new Promise(r=>setTimeout(r,0))}
- return doc.output('blob')}
+ return opt.images?doc:doc.output('blob')}
 return {render,makeEval,sheetExtras}})();
 
 /* ---------- PDF出力（Excelを使わずに印刷シートを描画） ---------- */
@@ -855,6 +866,16 @@ $('bPdf').onclick=async()=>{const b=$('bPdf');b.disabled=true;const old=b.textCo
   await dl.save({filename:name,data:pdf});toast('PDFを保存しました')}
  catch(e){toast(e?.code==='declined'?'保存をキャンセルしました':'PDFの作成に失敗しました：'+(e?.message||e))}
  finally{b.disabled=false;b.textContent=old}};
+
+/* ---------- プレビュー（印刷シートをツール内で確認） ---------- */
+async function openPreview(){const pv=$('pv'),body=$('pvBody');pv.hidden=false;document.body.style.overflow='hidden';body.innerHTML='<p style="color:#ccc">作成中…</p>';$('pvInfo').textContent='';
+ try{await loadPdfLibs();const xl=await buildXlsx();const pages=await PdfR.render(await xl.arrayBuffer(),{images:true,dpiScale:2,progress:(i,n)=>{$('pvInfo').textContent=`描画中 ${i}/${n}`}});
+  body.innerHTML='';pages.forEach((p,i)=>{const f=document.createElement('figure');const im=new Image();im.src=p.src;im.alt=`${p.name}`;im.width=p.land?1100:780;const c=document.createElement('figcaption');c.textContent=`${i+1} / ${pages.length}　${p.name}`;f.append(im,c);body.append(f)});
+  $('pvInfo').textContent=`${pages.length}ページ　${$('fname').value.replace(/\.xlsx$/,'')}`}
+ catch(e){body.innerHTML='';const p=document.createElement('p');p.style.color='#f99';p.textContent='プレビューを作れませんでした：'+(e?.message||e);body.append(p)}}
+$('bPrev').onclick=openPreview;$('pvRe').onclick=openPreview;
+$('pvClose').onclick=()=>{$('pv').hidden=true;document.body.style.overflow=''};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pv').hidden)$('pvClose').click()});
 window.__buildPdf=async()=>{await loadPdfLibs();const xl=await buildXlsx();return PdfR.render(await xl.arrayBuffer(),{})};
 
 $('bOut').onclick=async()=>{const b=$('bOut');b.disabled=true;const old=b.textContent;b.textContent='作成中…';
