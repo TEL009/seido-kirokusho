@@ -174,11 +174,12 @@ const SSR=[[22,'指示精度','ゼロ目盛','右',.3,'±0.3'],[23,'','','左',.
 const secSS=card('ss','サイドスリップテスタ',
  opts('指示計',[['U25','デジタル指示計'],['U26','アナログ指示計']])+
  opts('踏板',[['U27','左右踏板連結型'],['U28','左右踏板分離型']])+
+ `<div class="opts" id="lenOpts"><label class="f">踏板の長さ <input id="lenIn" inputmode="numeric" style="width:6em;text-align:right" aria-label="踏板の長さ"> mm</label></div>`+
  tbl(`<tr><th rowspan="2">項目</th><th rowspan="2"></th><th rowspan="2"></th><th colspan="2">調整前</th><th colspan="2">調整後</th><th rowspan="2">判定基準</th></tr><tr><th>トーイン</th><th>トーアウト</th><th>トーイン</th><th>トーアウト</th></tr>`,
  SSR.map(([r,a,b,s,,cr])=>`<tr><td class="l">${a}</td><td class="l">${b}</td><td>${s}</td>${['F','G','H','I'].map(c=>`<td>${inp(c+r)}</td>`).join('')}<td class="crit">${cr||''}</td></tr>`).join(''))+
- `<p class="note">印刷する指示精度（ゼロ・5目盛）の小数の桁：<b id="ssDpTxt"></b></p><h3>最大目盛指示値 (mm/m)</h3><div class="opts"><label class="f">IN ${inp('M23')}</label><label class="f">OUT ${inp('M24')}</label></div>
+ `<p class="note">印刷する指示精度（ゼロ・5目盛）の小数の桁：<b id="ssDpTxt"></b>　<span id="ssLenTxt"></span></p><h3>最大目盛指示値 (mm/m)</h3><div class="opts"><label class="f">IN ${inp('M23')}</label><label class="f">OUT ${inp('M24')}</label></div>
  <details class="pts"><summary>サイドスリップテスタの型式設定（踏板・小数の桁）<span id="plMsg"></span></summary>
- <p class="note">A列の型式を入れると、ここに一致する型式の踏板（連結型・分離型）を自動で選びます。1行に「型式: 連結」「型式: 分離」と書きます。印刷の小数の桁を変える型式は「型式: 分離 0.00」のように後ろに付けます（一般機のときに使います。多機能メーターは常に0.00、ABSユニットは0.0）。</p>
+ <p class="note">A列の型式を入れると、ここに一致する型式の踏板（連結型・分離型）を自動で選びます。1行に「型式: 連結 500」「型式: 分離 1000」のように、踏板の型と長さ（mm）を書きます。長さは上の「踏板の長さ」欄に入り、手で書き換えることもできます。印刷の小数の桁を変える型式は「型式: 分離 0.00」のように後ろに付けます（一般機のときに使います。多機能メーターは常に0.00、ABSユニットは0.0）。</p>
  <textarea id="plBox" aria-label="型式ごとの踏板の型" spellcheck="false"></textarea>
  <div class="tools"><button class="btn" type="button" id="bPl">今の型式で選び直す</button><button class="btn" type="button" id="bPlDef">初期値に戻す</button></div></details>`);
 
@@ -242,7 +243,7 @@ const secOP=card('op','オパシメータ',
  <h3>外観・作動</h3><div class="grid2"><label class="f">採取管${sel('E121')}</label><label class="f">導管${sel('E122')}</label><label class="f">検出部のファン及び排気${sel('H121')}</label></div>`);
 
 /* ---------- データ ---------- */
-const HIST=[["1.8.1","2026-12-24","B・S：速度計の欄に単位が出ていたのを修正、原本の「レ」の図形を削除し測定荷重欄の単位も☑／□表示に"],["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
+const HIST=[["1.9.0","2026-12-24","サイドスリップ：踏板の長さの記入欄を追加。型式設定から自動選択、印刷の《踏板の長さ○○mm型》とアナログ指示計の判定基準に反映"],["1.8.1","2026-12-24","B・S：速度計の欄に単位が出ていたのを修正、原本の「レ」の図形を削除し測定荷重欄の単位も☑／□表示に"],["1.8.0","2026-12-24","印刷シートのチェックボックスをすべて☑／□の文字表示に統一、ツール内で印刷イメージを確認できるプレビューを追加"],["1.7.1","2026-12-24","A・Hの踏板（連結・分離）にレ点が出ない問題を修正（チェックボックスを☑／□の文字表示に）"],["1.7.0","2026-12-24","サイドスリップ指示精度の小数桁を様式・型式で切替（多機能メーターは0.00、一般機は型式設定で指定。IM-2213は0.00）"],["1.6.1", "2026-12-24", "A・Hの最大目盛指示値（IN・OUT）が「###」になる問題を修正"], ["1.6.0", "2026-12-24", "ブレーキの測定ポイントを型式から自動設定（設定は編集可）、最大荷重は減荷重なし＋斜線、空欄は空白で出力、ブレーキ単位のチェックを入力どおりに、踏板（連結・分離）を型式から自動選択"], ["1.5.0", "2026-12-23", "実施年月日・製造年月・有効年月のカレンダー入力と形式の自動整形、数値欄の半角化"], ["1.4.0", "2026-12-23", "種類（一般機／コンピューター式）→様式の2段階選択、ABSユニットは1ページ、矢印キーで移動、GitHub Pagesで公開"], ["1.3.0", "2026-12-22", "印刷シートと同じ様式のPDF出力"], ["1.2.0", "2026-12-22", "多機能メーター様式・一般機用、改造対象機器の選択、ファイル名の自動設定、改造等実施者の一括入力"], ["1.1.0", "2026-12-17", "印刷シート入りExcelの出力"], ["1.0.0", "2026-12-17", "入力フォームと自動判定"]];
 const secData=card('data','保存・読み込み',`
  <div class="tools">
   <button class="btn pri" id="bXlsx" type="button">Excelの入力シートを読み込む</button>
@@ -304,7 +305,7 @@ function applyEq(){EQS.forEach(([k,,,,sec])=>{const on=eqOn(k);document.querySel
   document.querySelectorAll(`[data-eq="${k}"]`).forEach(e=>e.hidden=!on);if(sec){$(sec).hidden=!on;const a=document.querySelector(`nav a[href="#${sec}"]`);if(a)a.hidden=!on}})}
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(saved&&saved.v&&!saved.m1){if(saved.v.E57==='560')saved.v.E57='580';saved.m1=1}
- const base=saved&&saved.v?saved.v:INIT;S={v:{},m1:1,tpl:saved?.tpl,hl:saved?.hl,eq:saved?.eq,sys:saved?.sys,pts:saved?.pts,pl:saved?.pl};for(const c of FIELDS)if(c in base)S.v[c]=base[c];if(!S.eq)S.eq=inferEq(S.v);
+ const base=saved&&saved.v?saved.v:INIT;S={v:{},m1:1,tpl:saved?.tpl,hl:saved?.hl,eq:saved?.eq,sys:saved?.sys,pts:saved?.pts,pl:saved?.pl,len:saved?.len};for(const c of FIELDS)if(c in base)S.v[c]=base[c];if(!S.eq)S.eq=inferEq(S.v);
  if(!saved&&!('U115' in S.v)&&typeof INIT.U1154==='boolean')S.v.U115=INIT.U1154}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function paint(){document.querySelectorAll('[data-c]').forEach(e=>{const c=e.dataset.c;if(e.classList.contains('opt'))e.setAttribute('aria-pressed',S.v[c]===true?'true':'false');else e.value=S.v[c]===true||S.v[c]===false?'':g(c)})}
@@ -319,7 +320,7 @@ function evaluate(){
  const dd=g('E4')?parseDate(g('E4')):null;if(g('E4')&&!dd)bad('basic','E4','実施年月日を日付として読めません');
  EQ.forEach(([nm,c])=>{if(!g(c+15)||!dd)return;const m=parseYM(g(c+15));if(!m){bad('basic',c+15,`${nm} の点検用器具有効年月を年月として読めません`);return}if(m.y*12+m.m<dd.y*12+dd.m)bad('basic',c+15,`${nm} の点検用器具有効年月が実施日より前`)});
  // SS
- SSR.forEach(([r,a,b,s,lim])=>['F','G','H','I'].forEach(c=>chk('ss',c+r,lim,null,`SS ${r<26?'指示':r<30?'作動力':'解放'} ${s} ${c<'H'?'調整前':'調整後'}`)));
+ SSR.forEach(([r,a,b,s,lim])=>['F','G','H','I'].forEach(c=>chk('ss',c+r,(r<=25&&S.v.U26&&!S.v.U25)?lenLim():lim,null,`SS ${r<26?'指示':r<30?'作動力':'解放'} ${s} ${c<'H'?'調整前':'調整後'}`)));
  // ブレーキ
  const mx=maxRows();BRK.forEach(r=>{const noPt=String(g('E'+(r<44?r:r-6))).trim()==='';for(const c of bc){const el=$('c_'+c+r);const off=noPt||(mx.includes(r)&&'GIKM'.includes(c));if(el&&el.disabled!==off){el.disabled=off;el.placeholder=off&&!noPt?'－':''}}});
  BRK.forEach(r=>{const p=n('E'+(r<44?r:r-6));if(r>=44)$('pt'+r).textContent=p??'';let me=null,ml=null;const isMax=mx.includes(r);
@@ -364,7 +365,7 @@ function evaluate(){
  const need=['E2','E3','E4','F22','G22','F23','G23','F24','G24','F25','G25','F26','G26','F27','G27','F28','G28','F29','G29','F53','F54'];
  blank=need.filter(c=>eqOn(cellEq(c))&&g(c)==='').length;
  // 表示
- {const e=$('ssDpTxt');if(e)e.textContent=ssDp()===2?'0.00（小数第2位まで）':'0.0（小数第1位まで）'}
+ paintLen();{const e=$('ssDpTxt');if(e)e.textContent=ssDp()===2?'0.00（小数第2位まで）':'0.0（小数第1位まで）'}
  $('ngN').textContent=NG.length;$('ngPill').classList.toggle('bad',NG.length>0);$('blankN').textContent=blank;
  SECS.forEach(([id])=>{const st=$('st_'+id);if(!st||id==='data')return;if($(id).hidden)return;const k=NG.filter(x=>x.sec===id).length;st.textContent=k?`判定外 ${k}`:'基準内';st.className='st '+(k?'bad':'ok')});
  $('subt').textContent=[g('E3').replace(/\s+/g,' '),g('E4')].filter(Boolean).join('　')||'入力フォーム';
@@ -387,7 +388,7 @@ document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')commit()})
 document.addEventListener('click',e=>{
  const o=e.target.closest('.opt[data-grp]');if(o){const on=o.getAttribute('aria-pressed')!=='true';o.dataset.grp.split(',').forEach(c=>S.v[c]=false);S.v[o.dataset.c]=on;paint();commit();return}
  const go=e.target.closest('[data-go]');if(go){const el=$('c_'+go.dataset.go);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}});
-const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl,sys:S.sys,pts:S.pts,pl:S.pl};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
+const setAll=(v,eq)=>{S={v:{},m1:1,tpl:S.tpl,hl:S.hl,sys:S.sys,pts:S.pts,pl:S.pl,len:S.len};for(const c of FIELDS)if(v[c]!=null&&v[c]!=='')S.v[c]=v[c];S.eq=eq||inferEq(S.v);paint();applyEq();commit();syncName()};
 $('bCopy').onclick=async()=>{const j=JSON.stringify({app:'ud-seido-kirokusho',ver:1,cells:S.v,eq:S.eq});$('jsonBox').value=j;try{await navigator.clipboard.writeText(j);toast('JSONをコピーしました')}catch(e){$('jsonBox').select();toast('下の欄を選択しました。手動でコピーしてください')}};
 $('bJson').onclick=()=>{try{const o=JSON.parse($('jsonBox').value);setAll(o.cells||o.v||o,o.eq);toast('JSONを読み込みました')}catch(e){toast('JSONを読み取れませんでした')}};
 $('bClear').onclick=()=>ask('入力内容をすべて消します。よろしいですか？',()=>{setAll({});toast('空にしました')});
@@ -552,6 +553,8 @@ async function buildXlsx(){
  const plan=sheetPlan();const sheets=[...wbx.getElementsByTagName('sheet')];
  sheets.forEach(e=>{const nm=e.getAttribute('name');if(nm in plan){if(plan[nm])e.removeAttribute('state');else e.setAttribute('state','hidden')}});
  const wv=wbx.getElementsByTagName('workbookView')[0];if(wv){wv.setAttribute('activeTab','0');wv.setAttribute('firstSheet','0')}
+ // 踏板の長さ（《踏板の長さ500 mm型》）を選んだ長さに
+ {const sf=zip.file('xl/sharedStrings.xml');if(sf){const t=await sf.async('string');const t2=t.replace(/(踏板の長さ\s*)\d+(\s*(?:mm|㎜)型)/g,(m,a,b)=>a+curLen()+b);if(t2!==t)zip.file('xl/sharedStrings.xml',t2)}}
  // 一般機・ABSユニット：各印刷シートを1ページ目（本体指示計）だけにする。一般機は備考の「本体指示計」も消す
  if(S.sys==='gen'||lay==='abs'){const clearLab=S.sys==='gen';
   const GEN={'A・H':[2,69,'X'],'B・S':[2,69,'T'],'Ｈ兼手':[1,null,'AJ'],'Ｈ兼す自':[2,141,'BK'],'CO・HC':[1,68,'CL'],'DS・P':[2,82,'CM']};
@@ -913,13 +916,18 @@ function applyPts(show){const k=normM(g('F7'));const v=k&&ptsMap()[k];
 
 
 /* ---------- サイドスリップ：踏板の型（連結・分離）を型式から自動選択 ---------- */
-const PL_DEF='IM-2254: 連結\nIM-2213: 分離 0.00\nIM-2210: 分離';
+const PL_DEF='IM-2254: 連結 500\nIM-2213: 分離 500 0.00\nIM-2210: 分離';
+const curLen=()=>{const v=+z2h(String(S.len??''));return v>0?v:500};
+const lenLim=()=>Math.round(.3*curLen()/1000*1000)/1000;
+const lenMap=()=>{const m={};String(S.pl??PL_DEF).split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i));const d=z2h(l.slice(i+1)).match(/(?:^|[^\d.])(\d{3,4})\s*(?:mm|㎜)?(?![\d.])/);if(k&&d)m[k]=+d[1]});return m};
+function paintLen(){const i=$('lenIn');if(i&&document.activeElement!==i)i.value=curLen();const e=$('ssLenTxt');if(e)e.textContent=`アナログ指示計の基準：±${lenLim().toFixed(2)} mm/m（${curLen()}mm踏板）`}
 const dpMap=()=>{const m={};String(S.pl??PL_DEF).split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i));const d=z2h(l.slice(i+1)).match(/0\.(0+)/);if(k&&d)m[k]=d[1].length});return m};
 const ssDp=()=>S.sys==='gen'?(dpMap()[normM(g('D7'))]??1):curLay()==='multi'?2:1;
 const plMap=()=>{const m={};String(S.pl??PL_DEF).split(/\n/).forEach(l=>{const i=l.search(/[:：]/);if(i<0)return;const k=normM(l.slice(0,i)),v=l.slice(i+1);if(k&&/連結|分離/.test(v))m[k]=/連結/.test(v)?'U27':'U28'});return m};
-function applyPl(show){const k=normM(g('D7'));const u=k&&plMap()[k];
+function applyPl(show){const k=normM(g('D7'));const u=k&&plMap()[k];const ln=k&&lenMap()[k];
+ if(ln){S.len=ln;paintLen();save()}
  if(!u){if(show)$('plMsg').textContent=k?`（${g('D7')} は未登録）`:'';return false}
- S.v.U27=u==='U27';S.v.U28=u==='U28';paint();commit();$('plMsg').textContent=`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}）`;return true}
+ S.v.U27=u==='U27';S.v.U28=u==='U28';paint();commit();$('plMsg').textContent=`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}${ln?'・'+ln+'mm':''}）`;return true}
 
 /* ---------- 矢印キーで入力欄を移動 ---------- */
 document.addEventListener('keydown',e=>{const el=e.target;if(!el.matches?.('input[data-c],select[data-c]')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
@@ -940,9 +948,9 @@ const start=d=>{load();if(d&&d.v){S=d;if(!S.eq)S.eq=inferEq(S.v)}paint();applyEq
  if(S.pts!=null){const have=new Set(S.pts.split(/\n/).map(l=>normM(l.split(/[:：]/)[0])));const add=PTS_DEF.split('\n').filter(l=>!have.has(normM(l.split(':')[0])));if(add.length)S.pts=S.pts.replace(/\s*$/,'')+'\n'+add.join('\n')}
  $('ptsBox').value=S.pts??PTS_DEF;$('ptsBox').addEventListener('input',e=>{e.stopPropagation();S.pts=$('ptsBox').value;save()},true);
  $('c_F7').addEventListener('change',()=>{applyPts(true)});
- if(S.pl!=null){S.pl=S.pl.split('\n').map(l=>{const k=normM(l.split(/[:：]/)[0]);const d=PL_DEF.split('\n').find(x=>normM(x.split(':')[0])===k);const dm=d&&d.match(/0\.0+/);return dm&&!/0\.0/.test(z2h(l))?l.replace(/\s*$/,' '+dm[0]):l}).join('\n');const have=new Set(S.pl.split(/\n/).map(l=>normM(l.split(/[:：]/)[0])));const add=PL_DEF.split('\n').filter(l=>!have.has(normM(l.split(':')[0])));if(add.length)S.pl=S.pl.replace(/\s*$/,'')+'\n'+add.join('\n')}
+ if(S.pl!=null){S.pl=S.pl.split('\n').map(l=>{const k=normM(l.split(/[:：]/)[0]);const d=PL_DEF.split('\n').find(x=>normM(x.split(':')[0])===k);const dm=d&&d.match(/0\.0+/);let r=dm&&!/0\.0/.test(z2h(l))?l.replace(/\s*$/,' '+dm[0]):l;const dl=d&&d.match(/(連結|分離)\s+(\d{3,4})/);if(dl&&!/(?<![\d.])\d{3,4}(?![\d.])/.test(z2h(r)))r=r.replace(dl[1],dl[1]+' '+dl[2]);return r}).join('\n');const have=new Set(S.pl.split(/\n/).map(l=>normM(l.split(/[:：]/)[0])));const add=PL_DEF.split('\n').filter(l=>!have.has(normM(l.split(':')[0])));if(add.length)S.pl=S.pl.replace(/\s*$/,'')+'\n'+add.join('\n')}
  $('plBox').value=S.pl??PL_DEF;$('plBox').addEventListener('input',e=>{e.stopPropagation();S.pl=$('plBox').value;save()},true);
- $('c_D7').addEventListener('change',()=>{applyPl(true)});$('bPl').onclick=()=>{if(applyPl(true))toast('踏板の型を選びました');else toast('この型式は登録されていません')};
+ $('c_D7').addEventListener('change',()=>{applyPl(true)});{const li=$('lenIn');li.value=curLen();li.addEventListener('input',e=>{e.stopPropagation();const h=z2h(li.value).replace(/[^\d]/g,'');if(h!==li.value)li.value=h;S.len=h?+h:null;commit()},true);li.addEventListener('change',()=>{li.value=curLen();paintLen()})}$('bPl').onclick=()=>{if(applyPl(true))toast('踏板の型を選びました');else toast('この型式は登録されていません')};
  $('bPlDef').onclick=()=>{S.pl=PL_DEF;$('plBox').value=PL_DEF;save();toast('初期値に戻しました')};
  {const k=normM(g('D7'));const u=plMap()[k];$('plMsg').textContent=u?`（${g('D7')}：${u==='U27'?'左右踏板連結型':'左右踏板分離型'}）`:''}$('bPts').onclick=()=>{if(applyPts(true))toast('測定ポイントを入れました');else toast('この型式は登録されていません')};
  $('bPtsDef').onclick=()=>{S.pts=PTS_DEF;$('ptsBox').value=PTS_DEF;save();toast('初期値に戻しました')};
