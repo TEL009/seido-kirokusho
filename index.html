@@ -480,8 +480,7 @@ async function buildXlsx(){
  // 入力シートを直接引く数式は、入力が空なら空白を表示する
  for(const nm of ['A・H','B・S','Ｈ兼手','Ｈ兼走自','Ｈ兼す自','CO・HC','DS・OP','DS・P']){const p2=await sheetPath(zip,wbx,rels,nm);if(!p2)continue;const x=await zip.file(p2).async('string');
   const y=x.replace(/<f>(入力シート!\$?([A-Z]+)\$?(\d+))(-\$?[A-Z]+\$?\d+)?<\/f>/g,(m,a,c,r,minus)=>`<f>IF(ISBLANK(入力シート!${c}${r}),"",${a}${minus||''})</f>`);if(y!==x)zip.file(p2,y)}
- // 誤差の表示を小数1桁に（+0 → +0.0）
- {const st=await zip.file('xl/styles.xml').async('string');const y=st.replace(/formatCode="\\\+0;\\-0;0"/g,'formatCode="\\+0.0;\\-0.0;0.0"');if(y!==st)zip.file('xl/styles.xml',y)}
+ // 制動力（B・Sのブレーキ）は整数表示のまま。サイドスリップ・速度計・前照灯は原本の書式で小数1桁
  // B・Sのローラ円周：直接入力の数値なら入力シートの参照にする
  {const p2=await sheetPath(zip,wbx,rels,'B・S');if(p2){const x=await zip.file(p2).async('string');const ref=toTpl('E57',lay);const v=n('E57');
    const y=x.replace(/<c r="L53"([^>]*?)>(<v>[^<]*<\/v>)<\/c>/,(m,a)=>`<c r="L53"${a.replace(/\s*t="[^"]*"/,'')}><f>入力シート!${ref}</f>${v==null?'':`<v>${v}</v>`}</c>`);
